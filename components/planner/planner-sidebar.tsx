@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Circle,
+  CalendarPlus,
   Inbox,
   ListTodo,
   Plus,
@@ -12,32 +12,33 @@ import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 
-import {
-  BRAIN_DUMP_ID,
-  lists,
-  toneStyles,
-} from "./planner-data";
-import type { Task } from "./planner-types";
+import { toneStyles } from "./planner-data";
+import type { Task, TaskList } from "./planner-types";
 
 export function PlannerSidebar({
   userName,
   tasks,
+  lists,
+  brainDumpId,
   onAddTask,
-  onToggle,
+  onScheduleToToday,
   onDelete,
   className,
 }: {
   userName: string;
   tasks: Task[];
+  lists: TaskList[];
+  brainDumpId?: string;
   onAddTask: (title: string) => void;
-  onToggle: (id: string) => void;
+  onScheduleToToday: (id: string) => void;
   onDelete: (id: string) => void;
   className?: string;
 }) {
   const [draft, setDraft] = useState("");
 
   const dumpTasks = tasks.filter(
-    (task) => task.listId === BRAIN_DUMP_ID && !task.completed && !task.scheduledDate,
+    (task) =>
+      task.listId === brainDumpId && !task.completed && !task.scheduledDate,
   );
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -62,7 +63,7 @@ export function PlannerSidebar({
         <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
           Bonjour
         </p>
-        <p className="truncate text-lg font-semibold capitalize tracking-tight">
+        <p className="truncate text-lg font-semibold tracking-tight">
           {userName}
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -120,11 +121,12 @@ export function PlannerSidebar({
                   >
                     <button
                       type="button"
-                      onClick={() => onToggle(task.id)}
-                      aria-label={`Terminer « ${task.title} »`}
-                      className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full text-muted-foreground/60 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      onClick={() => onScheduleToToday(task.id)}
+                      aria-label={`Planifier « ${task.title} » aujourd'hui`}
+                      title="Planifier aujourd'hui"
+                      className="mt-0.5 grid size-5 shrink-0 place-items-center rounded text-muted-foreground/50 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <Circle className="size-3.5" />
+                      <CalendarPlus className="size-3.5" />
                     </button>
 
                     <div className="min-w-0 flex-1">
@@ -143,7 +145,7 @@ export function PlannerSidebar({
                       type="button"
                       onClick={() => onDelete(task.id)}
                       aria-label={`Supprimer « ${task.title} »`}
-                      className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground/40 opacity-0 transition-[opacity,color,background-color] hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100"
+                      className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground/40 transition-[opacity,color,background-color] hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:text-muted-foreground/70"
                     >
                       <X className="size-3" />
                     </button>
@@ -170,25 +172,35 @@ export function PlannerSidebar({
           </div>
 
           <div className="mt-2 flex flex-col gap-0.5">
-            {lists.map((list) => {
-              const count = tasks.filter(
-                (task) => task.listId === list.id && !task.completed,
-              ).length;
-              const tone = toneStyles[list.tone];
+            {lists
+              .filter((list) => !list.isBrainDump)
+              .map((list) => {
+                const count = tasks.filter(
+                  (task) => task.listId === list.id && !task.completed,
+                ).length;
+                const tone = toneStyles[list.tone];
 
-              return (
-                <div
-                  key={list.id}
-                  className="flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-[13px] transition-colors hover:bg-card"
-                >
-                  <span className={cn("size-1.5 rounded-full", tone.dot)} />
-                  <span className="min-w-0 flex-1 truncate">{list.name}</span>
-                  <span className="text-[10px] tabular-nums text-muted-foreground">
-                    {count > 0 ? count : "—"}
-                  </span>
-                </div>
-              );
-            })}
+                return (
+                  <div
+                    key={list.id}
+                    className="flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-[13px]"
+                  >
+                    {list.emoji ? (
+                      <span className="w-3.5 text-center text-xs leading-none">
+                        {list.emoji}
+                      </span>
+                    ) : (
+                      <span className={cn("size-1.5 rounded-full", tone.dot)} />
+                    )}
+                    <span className="min-w-0 flex-1 truncate">
+                      {list.name}
+                    </span>
+                    <span className="text-[10px] tabular-nums text-muted-foreground">
+                      {count > 0 ? count : "—"}
+                    </span>
+                  </div>
+                );
+              })}
           </div>
         </section>
       </div>

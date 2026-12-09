@@ -134,7 +134,7 @@ export function Timebox({
               <CalendarDays className="size-3.5" />
               Agenda
             </div>
-            <p className="mt-0.5 truncate text-sm font-semibold capitalize tracking-tight">
+            <p className="mt-0.5 truncate text-sm font-semibold tracking-tight">
               {formatLongDate(date)}
             </p>
             <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -327,7 +327,7 @@ export function Timebox({
                       {formatDuration(task.estimatedMinutes)}
                     </span>
                   )}
-                  <span className="hidden shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-semibold text-primary group-hover:block">
+                  <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-semibold text-primary opacity-70 transition-opacity group-hover:opacity-100">
                     Placer
                   </span>
                 </button>
@@ -336,4 +336,6 @@ export function Timebox({
           </div>
         )}
       </div>
-    <
+    </aside>
+  );
+}

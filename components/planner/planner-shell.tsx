@@ -11,11 +11,11 @@ import {
 import { useEffect, useState } from "react";
 
 import { Brand } from "@/components/brand";
+import { usePlanner } from "@/lib/planner/use-planner";
 import { cn } from "@/lib/utils";
 
 import { DayColumn } from "./day-column";
 import {
-  BRAIN_DUMP_ID,
   DAY_COUNT,
   TIMEBOX_END,
   TIMEBOX_START,
@@ -25,47 +25,45 @@ import {
   formatDuration,
   formatLongDate,
   formatRange,
-  getInitialEvents,
-  getInitialTasks,
-  loadStoredTasks,
-  makeId,
   minutesToTime,
-  persistTasks,
   timeToMinutes,
   weekdayShort,
 } from "./planner-data";
 import { PlannerSidebar } from "./planner-sidebar";
-import type { Task } from "./planner-types";
+import type { CalendarEvent } from "./planner-types";
 import { Timebox } from "./timebox";
 
+const events: CalendarEvent[] = [];
+
 export function PlannerShell({
+  userId,
   userName,
   today,
 }: {
+  userId: string;
   userName: string;
   today: string;
 }) {
-  const [tasks, setTasks] = useState<Task[]>(() => getInitialTasks(today));
-  const [events] = useState(() => getInitialEvents(today));
+  const {
+    tasks,
+    lists,
+    brainDumpId,
+    isPending,
+    error,
+    refetch,
+    addTask,
+    addDumpTask,
+    toggleTask,
+    deleteTask,
+    moveTaskToDay,
+    scheduleToToday,
+    scheduleTask,
+  } = usePlanner(userId, today);
+
   const [boardStart, setBoardStart] = useState(today);
   const [selectedDate, setSelectedDate] = useState(today);
   const [mobileView, setMobileView] = useState<"tasks" | "agenda">("tasks");
   const [dumpOpen, setDumpOpen] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    const stored = loadStoredTasks();
-    if (stored) {
-      setTasks(stored);
-    }
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (hydrated) {
-      persistTasks(tasks);
-    }
-  }, [tasks, hydrated]);
 
   useEffect(() => {
     if (!dumpOpen) {
@@ -89,70 +87,14 @@ export function PlannerShell({
     (sum, task) => sum + (task.estimatedMinutes ?? 0),
     0,
   );
-  const dumpCount = tasks.filter(
-    (task) => task.listId === BRAIN_DUMP_ID && !task.completed && !task.scheduledDate,
-  ).length;
-
-  function toggleTask(id: string) {
-    setTasks((current) =>
-      current.map((task) =>
-        task.id === id ? { ...task, completed: !task.completed } : task,
-      ),
-    );
-  }
-
-  function deleteTask(id: string) {
-    setTasks((current) => current.filter((task) => task.id !== id));
-  }
-
-  function addTask(date: string, title: string) {
-    setTasks((current) => [
-      ...current,
-      {
-        id: makeId(),
-        title,
-        listId: BRAIN_DUMP_ID,
-        completed: false,
-        scheduledDate: date,
-      },
-    ]);
-  }
-
-  function addDumpTask(title: string) {
-    setTasks((current) => [
-      ...current,
-      {
-        id: makeId(),
-        title,
-        listId: BRAIN_DUMP_ID,
-        completed: false,
-      },
-    ]);
-  }
-
-  function dropTask(id: string, date: string) {
-    setTasks((current) =>
-      current.map((task) =>
-        task.id === id ? { ...task, scheduledDate: date } : task,
-      ),
-    );
-  }
-
-  function scheduleTask(id: string, date: string, start: string) {
-    setTasks((current) =>
-      current.map((task) =>
-        task.id === id
-          ? {
-              ...task,
-              scheduledDate: date,
-              scheduledStart: start,
-              durationMinutes:
-                task.durationMinutes ?? task.estimatedMinutes ?? 30,
-            }
-          : task,
-      ),
-    );
-  }
+  const dumpCount = brainDumpId
+    ? tasks.filter(
+        (task) =>
+          task.listId === brainDumpId &&
+          !task.completed &&
+          !task.scheduledDate,
+      ).length
+    : 0;
 
   function autoSchedule(id: string, date: string) {
     const task = tasks.find((item) => item.id === id);
@@ -216,13 +158,42 @@ export function PlannerShell({
     }
   }
 
+  if (isPending) {
+    return <PlannerLoading />;
+  }
+
+  if (error) {
+    return (
+      <div
+        role="alert"
+        className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center"
+      >
+        <p className="text-sm font-medium">
+          Impossible de charger ton planning.
+        </p>
+        <p className="max-w-sm text-xs text-muted-foreground">
+          {error instanceof Error ? error.message : "Réessaie dans un instant."}
+        </p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="h-8 rounded-lg border border-border/70 bg-card px-3 text-xs font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Réessayer
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-0 flex-1">
       <PlannerSidebar
         userName={userName}
         tasks={tasks}
+        lists={lists}
+        brainDumpId={brainDumpId}
         onAddTask={addDumpTask}
-        onToggle={toggleTask}
+        onScheduleToToday={scheduleToToday}
         onDelete={deleteTask}
         className="hidden w-60 shrink-0 lg:flex xl:w-[248px]"
       />
@@ -235,7 +206,7 @@ export function PlannerShell({
                 <h1 className="text-lg font-semibold tracking-tight">
                   Planning
                 </h1>
-                <span className="hidden text-xs capitalize text-muted-foreground sm:inline">
+                <span className="hidden text-xs text-muted-foreground sm:inline">
                   {formatLongDate(today)}
                 </span>
               </div>
@@ -295,7 +266,7 @@ export function PlannerShell({
             </div>
           </div>
 
-          <div className="flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden">
+          <div className="planner-scroll flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden">
             {dates.map((date) => {
               const isSelected = date === selectedDate;
               const isToday = date === today;
@@ -360,15 +331,15 @@ export function PlannerShell({
                 Agenda
               </button>
             </div>
-            <span className="truncate text-[11px] capitalize text-muted-foreground">
+            <span className="truncate text-[11px] text-muted-foreground">
               {formatLongDate(selectedDate)}
             </span>
           </div>
         </div>
 
         <div className="flex min-h-0 flex-1">
-          <div className="hidden min-h-0 min-w-0 flex-1 overflow-x-auto lg:block">
-            <div className="flex h-full gap-2.5 px-4 py-3">
+          <div className="hidden min-h-0 min-w-0 flex-1 lg:block">
+            <div className="planner-scroll flex h-full snap-x snap-proximity gap-2.5 overflow-x-auto px-4 py-3">
               {dates.map((date) => (
                 <DayColumn
                   key={date}
@@ -381,7 +352,7 @@ export function PlannerShell({
                   onSelect={setSelectedDate}
                   onToggle={toggleTask}
                   onDelete={deleteTask}
-                  onDropTask={dropTask}
+                  onDropTask={moveTaskToDay}
                   onAddTask={addTask}
                   className="w-[258px] shrink-0 snap-start"
                 />
@@ -402,7 +373,7 @@ export function PlannerShell({
                   onSelect={setSelectedDate}
                   onToggle={toggleTask}
                   onDelete={deleteTask}
-                  onDropTask={dropTask}
+                  onDropTask={moveTaskToDay}
                   onAddTask={addTask}
                   className="flex-1"
                 />
@@ -459,14 +430,29 @@ export function PlannerShell({
             <PlannerSidebar
               userName={userName}
               tasks={tasks}
+              lists={lists}
+              brainDumpId={brainDumpId}
               onAddTask={addDumpTask}
-              onToggle={toggleTask}
+              onScheduleToToday={scheduleToToday}
               onDelete={deleteTask}
               className="min-h-0 flex-1 border-0"
             />
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function PlannerLoading() {
+  return (
+    <div
+      className="flex flex-1 items-center justify-center gap-2 p-6 text-xs text-muted-foreground"
+      role="status"
+      aria-label="Chargement du planning"
+    >
+      <span className="size-3.5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary motion-reduce:animate-none" />
+      Chargement du planning�
     </div>
   );
 }

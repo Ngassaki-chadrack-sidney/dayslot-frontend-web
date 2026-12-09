@@ -1,14 +1,5 @@
-import type {
-  CalendarEvent,
-  Label,
-  Priority,
-  Task,
-  TaskList,
-  Tone,
-} from "./planner-types";
+import type { Priority, Tone } from "./planner-types";
 
-export const STORAGE_KEY = "dayslot.planner.v1";
-export const BRAIN_DUMP_ID = "dump";
 export const DAY_COUNT = 7;
 export const TIMEBOX_START = 8;
 export const TIMEBOX_END = 20;
@@ -78,11 +69,14 @@ export const priorityStyles: Record<
   low: { label: "Priorité basse", className: "text-sky-500" },
 };
 
-export const lists: TaskList[] = [
-  { id: "travail", name: "Travail", tone: "teal" },
-  { id: "perso", name: "Perso", tone: "amber" },
-  { id: "projet", name: "Projet site", tone: "purple" },
-  { id: "courses", name: "Courses", tone: "lime" },
+export const listTones: Tone[] = [
+  "teal",
+  "amber",
+  "purple",
+  "lime",
+  "blue",
+  "pink",
+  "orange",
 ];
 
 const weekdaysShort = new Intl.DateTimeFormat("fr-FR", {
@@ -138,7 +132,8 @@ export function monthLong(key: string) {
 
 export function formatLongDate(key: string) {
   const date = parseDateKey(key);
-  return `${weekdaysLong.format(date)} ${date.getDate()} ${monthsLong.format(date)}`;
+  const label = `${weekdaysLong.format(date)} ${date.getDate()} ${monthsLong.format(date)}`;
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 export function formatRange(start: string, end: string) {
@@ -184,302 +179,24 @@ export function minutesToTime(minutes: number) {
   return `${String(hours).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;
 }
 
-export function makeId() {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-
-  return `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+export function isoToTime(iso: string) {
+  const date = new Date(iso);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(
+    date.getMinutes(),
+  ).padStart(2, "0")}`;
 }
 
-const labels = {
-  travail: { name: "Travail", tone: "teal" },
-  admin: { name: "Admin", tone: "blue" },
-  sante: { name: "Santé", tone: "pink" },
-  perso: { name: "Perso", tone: "amber" },
-  projet: { name: "Projet", tone: "purple" },
-  courses: { name: "Courses", tone: "lime" },
-  lecture: { name: "Lecture", tone: "orange" },
-} satisfies Record<string, Label>;
-
-export function getInitialTasks(today: string): Task[] {
-  const day = (offset: number) => addDaysToKey(today, offset);
-
-  return [
-    {
-      id: "seed-demo",
-      title: "Préparer la démo produit",
-      listId: "travail",
-      label: labels.travail,
-      estimatedMinutes: 45,
-      completed: false,
-      scheduledDate: day(0),
-      scheduledStart: "08:30",
-      priority: "high",
-    },
-    {
-      id: "seed-emails",
-      title: "Répondre aux emails",
-      listId: "travail",
-      label: labels.admin,
-      estimatedMinutes: 15,
-      completed: true,
-      scheduledDate: day(0),
-      scheduledStart: "11:00",
-    },
-    {
-      id: "seed-brief",
-      title: "Relire le brief client",
-      listId: "travail",
-      label: labels.travail,
-      estimatedMinutes: 25,
-      completed: false,
-      scheduledDate: day(0),
-      scheduledStart: "14:00",
-    },
-    {
-      id: "seed-sport",
-      title: "Séance de sport",
-      listId: "perso",
-      label: labels.sante,
-      estimatedMinutes: 45,
-      completed: false,
-      scheduledDate: day(0),
-      scheduledStart: "18:00",
-    },
-    {
-      id: "seed-dentiste",
-      title: "Appeler le dentiste",
-      listId: "perso",
-      label: labels.sante,
-      estimatedMinutes: 10,
-      completed: false,
-      scheduledDate: day(0),
-    },
-    {
-      id: "seed-maquette",
-      title: "Finaliser la maquette",
-      listId: "projet",
-      label: labels.projet,
-      estimatedMinutes: 90,
-      completed: false,
-      scheduledDate: day(1),
-      scheduledStart: "10:00",
-      priority: "high",
-    },
-    {
-      id: "seed-dentiste-rdv",
-      title: "Rendez-vous dentiste",
-      listId: "perso",
-      label: labels.sante,
-      estimatedMinutes: 60,
-      completed: false,
-      scheduledDate: day(1),
-      scheduledStart: "14:00",
-    },
-    {
-      id: "seed-courses",
-      title: "Courses de la semaine",
-      listId: "courses",
-      label: labels.courses,
-      estimatedMinutes: 40,
-      completed: false,
-      scheduledDate: day(1),
-      scheduledStart: "17:30",
-    },
-    {
-      id: "seed-retro",
-      title: "Préparer la rétro",
-      listId: "travail",
-      label: labels.travail,
-      estimatedMinutes: 30,
-      completed: false,
-      scheduledDate: day(2),
-      scheduledStart: "09:30",
-    },
-    {
-      id: "seed-train",
-      title: "Réserver le train",
-      listId: "perso",
-      label: labels.perso,
-      estimatedMinutes: 15,
-      completed: false,
-      scheduledDate: day(2),
-    },
-    {
-      id: "seed-newsletter",
-      title: "Rédiger la newsletter",
-      listId: "travail",
-      label: labels.lecture,
-      estimatedMinutes: 50,
-      completed: false,
-      scheduledDate: day(3),
-      scheduledStart: "10:00",
-    },
-    {
-      id: "seed-photos",
-      title: "Trier les photos",
-      listId: "perso",
-      label: labels.perso,
-      estimatedMinutes: 35,
-      completed: false,
-      scheduledDate: day(3),
-    },
-    {
-      id: "seed-point",
-      title: "Point mensuel",
-      listId: "travail",
-      label: labels.travail,
-      estimatedMinutes: 60,
-      completed: false,
-      scheduledDate: day(4),
-      scheduledStart: "11:00",
-      priority: "medium",
-    },
-    {
-      id: "seed-lecture",
-      title: "Lire 20 pages",
-      listId: "perso",
-      label: labels.lecture,
-      estimatedMinutes: 25,
-      completed: false,
-      scheduledDate: day(4),
-      scheduledStart: "20:00",
-      priority: "low",
-    },
-    {
-      id: "seed-bilan",
-      title: "Bilan de la semaine",
-      listId: "travail",
-      label: labels.travail,
-      estimatedMinutes: 30,
-      completed: true,
-      scheduledDate: day(-1),
-      scheduledStart: "17:00",
-    },
-    {
-      id: "seed-yoga",
-      title: "Yoga",
-      listId: "perso",
-      label: labels.sante,
-      estimatedMinutes: 30,
-      completed: true,
-      scheduledDate: day(-1),
-      scheduledStart: "18:30",
-    },
-    {
-      id: "seed-focus",
-      title: "Idée : mode focus 25 min",
-      listId: BRAIN_DUMP_ID,
-      estimatedMinutes: 25,
-      completed: false,
-    },
-    {
-      id: "seed-voyage",
-      title: "Trier les photos du voyage",
-      listId: BRAIN_DUMP_ID,
-      label: labels.perso,
-      estimatedMinutes: 35,
-      completed: false,
-    },
-    {
-      id: "seed-coiffeur",
-      title: "Réserver un créneau coiffeur",
-      listId: BRAIN_DUMP_ID,
-      estimatedMinutes: 10,
-      completed: false,
-    },
-    {
-      id: "seed-randonnee",
-      title: "Préparer l'itinéraire de randonnée",
-      listId: BRAIN_DUMP_ID,
-      label: labels.perso,
-      estimatedMinutes: 30,
-      completed: false,
-    },
-    {
-      id: "seed-cadeau",
-      title: "Trouver un cadeau pour Léa",
-      listId: BRAIN_DUMP_ID,
-      label: labels.perso,
-      completed: false,
-    },
-  ];
+export function dateAndTimeToIso(dateKey: string, time: string) {
+  const date = parseDateKey(dateKey);
+  const [hours, minutes] = time.split(":").map(Number);
+  date.setHours(hours, minutes, 0, 0);
+  return date.toISOString();
 }
 
-export function getInitialEvents(today: string): CalendarEvent[] {
-  const day = (offset: number) => addDaysToKey(today, offset);
-
-  return [
-    {
-      id: "event-equipe",
-      title: "Point d'équipe",
-      date: day(0),
-      start: "09:30",
-      end: "10:15",
-      calendar: "Google · Travail",
-    },
-    {
-      id: "event-dejeuner",
-      title: "Déjeuner",
-      date: day(0),
-      start: "12:30",
-      end: "13:30",
-      calendar: "Apple · Perso",
-    },
-    {
-      id: "event-revue",
-      title: "Revue produit",
-      date: day(1),
-      start: "15:00",
-      end: "16:00",
-      calendar: "Google · Travail",
-    },
-    {
-      id: "event-yoga",
-      title: "Cours de yoga",
-      date: day(2),
-      start: "18:30",
-      end: "19:30",
-      calendar: "Apple · Santé",
-    },
-    {
-      id: "event-standup",
-      title: "Standup",
-      date: day(3),
-      start: "09:00",
-      end: "09:15",
-      calendar: "Google · Travail",
-    },
-  ];
-}
-
-export function loadStoredTasks() {
-  if (typeof window === "undefined") {
-    return null;
+export function formatActualTime(seconds: number) {
+  if (seconds <= 0) {
+    return "0 min";
   }
 
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return null;
-    }
-
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? (parsed as Task[]) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function persistTasks(tasks: Task[]) {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-  } catch {
-    return;
-  }
+  return formatDuration(Math.round(seconds / 60));
 }
