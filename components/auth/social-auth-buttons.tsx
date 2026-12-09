@@ -70,7 +70,7 @@ function DiscordIcon() {
 }
 
 export function SocialAuthButtons({
-  next = "/protected",
+  next = "/planner",
   disabled = false,
   className,
 }: {

@@ -15,7 +15,7 @@ import { toast } from "sonner";
 
 export function SignUpForm({
   className,
-  next = "/protected",
+  next = "/planner",
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & { next?: string }) {
   const [fullName, setFullName] = useState("");

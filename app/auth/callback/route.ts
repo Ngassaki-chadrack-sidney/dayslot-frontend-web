@@ -2,10 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
 function safeNext(value: string | null) {
-  if (!value) return "/protected";
+  if (!value) return "/planner";
   // Only allow internal, absolute paths to prevent open redirects.
   if (!value.startsWith("/") || value.startsWith("//")) {
-    return "/protected";
+    return "/planner";
   }
   return value;
 }

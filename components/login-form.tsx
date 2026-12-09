@@ -15,7 +15,7 @@ import { toast } from "sonner";
 
 export function LoginForm({
   className,
-  next = "/protected",
+  next = "/planner",
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & { next?: string }) {
   const [email, setEmail] = useState("");

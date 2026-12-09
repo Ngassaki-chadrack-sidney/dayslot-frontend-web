@@ -45,7 +45,7 @@ export function UpdatePasswordForm({
       toast.success("Mot de passe mis à jour !", {
         description: "Ton mot de passe a été modifié avec succès.",
       });
-      router.push("/protected");
+      router.push("/planner");
       router.refresh();
     } catch (error: unknown) {
       setError(

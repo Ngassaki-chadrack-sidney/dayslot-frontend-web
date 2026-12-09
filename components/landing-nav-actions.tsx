@@ -11,7 +11,7 @@ export async function LandingNavActions() {
   if (user) {
     return (
       <Button asChild size="sm" className="font-semibold">
-        <Link href="/protected">Ouvrir dayslot</Link>
+        <Link href="/planner">Ouvrir dayslot</Link>
       </Button>
     );
   }

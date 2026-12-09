@@ -55,7 +55,7 @@ export async function updateSession(request: NextRequest) {
   // Signed-in users have no reason to see the login/sign-up screens.
   if (user && isAuthEntryPage) {
     const url = request.nextUrl.clone();
-    url.pathname = "/protected";
+    url.pathname = "/planner";
     url.search = "";
     return NextResponse.redirect(url);
   }

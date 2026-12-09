@@ -5,7 +5,7 @@ import { LoginForm } from "@/components/login-form";
 function safeNext(value: string | string[] | undefined) {
   const candidate = Array.isArray(value) ? value[0] : value;
   if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//")) {
-    return "/protected";
+    return "/planner";
   }
   return candidate;
 }
