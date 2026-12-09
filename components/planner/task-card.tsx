@@ -1,11 +1,17 @@
 "use client";
 
-import { CheckCircle2, Circle, Clock3, Flag, Timer, X } from "lucide-react";
+import { Flag, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import { formatDuration, priorityStyles, toneStyles } from "./planner-data";
+import {
+  formatClock,
+  formatTime12,
+  priorityStyles,
+  toneStyles,
+} from "./planner-data";
 import type { Task } from "./planner-types";
+import { TaskCheckbox } from "./task-checkbox";
 
 export function TaskCard({
   task,
@@ -16,13 +22,9 @@ export function TaskCard({
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
 }) {
-  const label = task.label ? toneStyles[task.label.tone] : null;
+  const tone = task.label ? toneStyles[task.label.tone] : null;
   const priority = task.priority ? priorityStyles[task.priority] : null;
-  const hasMeta =
-    Boolean(task.label) ||
-    Boolean(task.estimatedMinutes) ||
-    Boolean(task.priority) ||
-    Boolean(task.scheduledStart);
+  const hasMeta = Boolean(task.label) || Boolean(task.scheduledStart);
 
   return (
     <article
@@ -32,33 +34,26 @@ export function TaskCard({
         event.dataTransfer.effectAllowed = "move";
       }}
       className={cn(
-        "group relative cursor-grab rounded-xl border border-border/70 bg-card px-2.5 py-2.5 shadow-[0_1px_0_rgba(15,23,42,0.03)] transition-[border-color,box-shadow,background-color,transform] duration-150 hover:border-border hover:shadow-sm active:cursor-grabbing",
+        "group relative cursor-grab rounded-xl border border-border/70 bg-card px-2.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-border hover:shadow-sm active:cursor-grabbing",
         task.completed && "bg-card/60",
       )}
     >
       <div className="flex items-start gap-2.5">
-        <button
-          type="button"
-          onClick={() => onToggle(task.id)}
-          aria-label={
+        <TaskCheckbox
+          checked={task.completed}
+          onToggle={() => onToggle(task.id)}
+          label={
             task.completed
               ? `Rouvrir « ${task.title} »`
               : `Terminer « ${task.title} »`
           }
-          aria-pressed={task.completed}
-          className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-muted-foreground/70 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-        >
-          {task.completed ? (
-            <CheckCircle2 className="size-5 text-primary" />
-          ) : (
-            <Circle className="size-4" />
-          )}
-        </button>
+          className="mt-0.5"
+        />
 
-        <div className="min-w-0 flex-1 pr-4">
+        <div className="min-w-0 flex-1 pr-9">
           <p
             className={cn(
-              "break-words text-sm leading-snug",
+              "break-words text-[13px] leading-snug text-foreground",
               task.completed && "text-muted-foreground line-through",
             )}
           >
@@ -67,22 +62,15 @@ export function TaskCard({
 
           {hasMeta && (
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
-              {task.scheduledStart && (
-                <span className="inline-flex items-center gap-1 tabular-nums">
-                  <Clock3 className="size-3" />
-                  {task.scheduledStart}
-                </span>
-              )}
-              {task.label && label && (
-                <span className="inline-flex items-center gap-1">
-                  <span className={cn("size-1.5 rounded-full", label.dot)} />
+              {task.label && tone && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className={cn("size-1.5 rounded-full", tone.dot)} />
                   {task.label.name}
                 </span>
               )}
-              {task.estimatedMinutes && (
-                <span className="inline-flex items-center gap-0.5">
-                  <Timer className="size-3" />
-                  {formatDuration(task.estimatedMinutes)}
+              {task.scheduledStart && (
+                <span className="tabular-nums">
+                  {formatTime12(task.scheduledStart)}
                 </span>
               )}
               {task.priority && priority && (
@@ -99,11 +87,17 @@ export function TaskCard({
         </div>
       </div>
 
+      {task.estimatedMinutes ? (
+        <span className="absolute right-2 top-2 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground group-hover:hidden">
+          {formatClock(task.estimatedMinutes)}
+        </span>
+      ) : null}
+
       <button
         type="button"
         onClick={() => onDelete(task.id)}
         aria-label={`Supprimer « ${task.title} »`}
-        className="absolute right-1 top-1 grid size-6 place-items-center rounded-md text-muted-foreground/50 opacity-60 transition-[opacity,color,background-color] hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 sm:opacity-0"
+        className="absolute right-1.5 top-1.5 hidden size-6 place-items-center rounded-md bg-card text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:grid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:grid"
       >
         <X className="size-3.5" />
       </button>

@@ -2,15 +2,31 @@
 
 import {
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Inbox,
+  Laptop,
+  ListChecks,
   ListTodo,
+  Moon,
+  PanelLeft,
+  Search,
+  SlidersHorizontal,
+  Sun,
   X,
 } from "lucide-react";
+import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
-import { Brand } from "@/components/brand";
+import { LogoutButton } from "@/components/logout-button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { usePlanner } from "@/lib/planner/use-planner";
 import { cn } from "@/lib/utils";
 
@@ -22,8 +38,6 @@ import {
   addDaysToKey,
   dayNumber,
   daysFrom,
-  formatDuration,
-  formatLongDate,
   formatRange,
   minutesToTime,
   timeToMinutes,
@@ -81,18 +95,6 @@ export function PlannerShell({
   }, [dumpOpen]);
 
   const dates = daysFrom(boardStart, DAY_COUNT);
-  const todayTasks = tasks.filter((task) => task.scheduledDate === today);
-  const pendingToday = todayTasks.filter((task) => !task.completed);
-  const todayMinutes = pendingToday.reduce(
-    (sum, task) => sum + (task.estimatedMinutes ?? 0),
-    0,
-  );
-  const dumpCount = brainDumpId
-    ? tasks.filter(
-        (task) =>
-          task.listId === brainDumpId && !task.completed && !task.scheduledDate,
-      ).length
-    : 0;
 
   function autoSchedule(id: string, date: string) {
     const task = tasks.find((item) => item.id === id);
@@ -182,7 +184,7 @@ export function PlannerShell({
   }
 
   return (
-    <div className="flex min-h-0 flex-1">
+    <div className="flex min-h-0 flex-1 text-foreground">
       <PlannerSidebar
         userName={userName}
         tasks={tasks}
@@ -190,214 +192,258 @@ export function PlannerShell({
         brainDumpId={brainDumpId}
         onAddTask={addDumpTask}
         onScheduleToToday={scheduleToToday}
+        onToggle={toggleTask}
         onDelete={deleteTask}
-        className="hidden w-60 shrink-0 lg:flex xl:w-[248px]"
+        className="hidden w-[244px] shrink-0 lg:flex"
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="shrink-0 border-b border-border/60 bg-background/60">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 lg:px-5">
-            <div className="min-w-0">
-              <div className="flex items-baseline gap-2">
-                <h1 className="text-lg font-semibold tracking-tight">
-                  Planning
-                </h1>
-                <span className="hidden text-xs text-muted-foreground sm:inline">
-                  {formatLongDate(today)}
-                </span>
-              </div>
-              <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                <span className="size-1.5 rounded-full bg-primary" />
-                {pendingToday.length === 0
-                  ? "Journée libre"
-                  : `${pendingToday.length} tâche${
-                      pendingToday.length > 1 ? "s" : ""
-                    } · ${formatDuration(todayMinutes)} estimées`}
-              </p>
-            </div>
+      <div className="flex min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Desktop toolbar */}
+          <div className="hidden h-14 shrink-0 items-center justify-between gap-3 border-b planner-line px-4 lg:flex">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setDumpOpen(true)}
+                aria-label="Ouvrir le Brain dump"
+                className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <PanelLeft className="size-4" />
+              </button>
 
-            <div className="flex items-center gap-1.5">
-              <div className="flex items-center rounded-lg border border-border/70 bg-card">
-                <button
-                  type="button"
-                  onClick={() => navigateWeek(-1)}
-                  aria-label="Semaine précédente"
-                  className="grid size-7 place-items-center rounded-l-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                >
-                  <ChevronLeft className="size-3.5" />
-                </button>
-                <span className="hidden min-w-[86px] px-1 text-center text-[11px] font-medium tabular-nums text-muted-foreground sm:block">
-                  {formatRange(dates[0], dates[dates.length - 1])}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => navigateWeek(1)}
-                  aria-label="Semaine suivante"
-                  className="grid size-7 place-items-center rounded-r-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                >
-                  <ChevronRight className="size-3.5" />
-                </button>
-              </div>
+              <div className="mx-1 h-5 w-px bg-border/70" />
 
               <button
                 type="button"
                 onClick={goToday}
-                className="h-7 rounded-lg border border-border/70 bg-card px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-8 items-center gap-1.5 rounded-md border border-border/80 bg-card px-2.5 text-[12px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className="sm:hidden">Auj.</span>
-                <span className="hidden sm:inline">Aujourd&apos;hui</span>
+                Aujourd&apos;hui
+                <ChevronDown className="size-3 text-muted-foreground" />
               </button>
 
+              <div className="flex items-center">
+                <button
+                  type="button"
+                  onClick={() => navigateWeek(-1)}
+                  aria-label="Période précédente"
+                  className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <ChevronLeft className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateWeek(1)}
+                  aria-label="Période suivante"
+                  className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <ChevronRight className="size-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex min-w-0 items-center gap-1">
+              <button
+                type="button"
+                aria-label="Rechercher"
+                className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Search className="size-4" />
+              </button>
+              <ToolbarButton icon={<SlidersHorizontal className="size-3.5" />}>
+                Filtrer
+              </ToolbarButton>
+              <ToolbarButton icon={<CalendarDays className="size-3.5" />}>
+                Calendrier
+              </ToolbarButton>
+              <ToolbarButton icon={<ListChecks className="size-3.5" />}>
+                Tâches
+              </ToolbarButton>
+              <UserMenu userName={userName} />
+            </div>
+          </div>
+
+          {/* Mobile toolbar */}
+          <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b planner-line px-3 lg:hidden">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setDumpOpen(true)}
-                className="flex h-7 items-center gap-1.5 rounded-lg border border-border/70 bg-card px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+                aria-label="Ouvrir le Brain dump"
+                className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Inbox className="size-3.5 text-muted-foreground" />
-                <span className="hidden sm:inline">Brain dump</span>
-                <span className="rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-semibold tabular-nums text-muted-foreground">
-                  {dumpCount}
-                </span>
+                <PanelLeft className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={goToday}
+                className="flex h-8 items-center gap-1 rounded-md border border-border/80 bg-card px-2.5 text-[12px] font-medium"
+              >
+                Aujourd&apos;hui
+                <ChevronDown className="size-3 text-muted-foreground" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateWeek(-1)}
+                aria-label="Période précédente"
+                className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateWeek(1)}
+                aria-label="Période suivante"
+                className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted"
+              >
+                <ChevronRight className="size-4" />
               </button>
             </div>
+            <UserMenu userName={userName} />
           </div>
 
-          <div className="planner-scroll flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden">
-            {dates.map((date) => {
-              const isSelected = date === selectedDate;
-              const isToday = date === today;
-              return (
+          {/* Mobile day strip + view switch */}
+          <div className="flex flex-col gap-2 border-b planner-line px-3 py-2 lg:hidden">
+            <div className="planner-scroll flex gap-1 overflow-x-auto">
+              {dates.map((date) => {
+                const isSelected = date === selectedDate;
+                const isToday = date === today;
+                return (
+                  <button
+                    key={date}
+                    type="button"
+                    onClick={() => setSelectedDate(date)}
+                    aria-pressed={isSelected}
+                    className={cn(
+                      "flex min-w-[44px] flex-1 basis-0 flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      isSelected
+                        ? "border-[hsl(var(--today)/0.4)] bg-[hsl(var(--today)/0.1)] text-[hsl(var(--today))]"
+                        : "border-transparent text-muted-foreground hover:bg-muted",
+                    )}
+                  >
+                    <span className="text-[9px] font-semibold uppercase tracking-[0.08em]">
+                      {weekdayShort(date)}
+                    </span>
+                    <span className="text-sm font-semibold tabular-nums leading-none">
+                      {dayNumber(date)}
+                    </span>
+                    <span
+                      className={cn(
+                        "mt-0.5 size-1 rounded-full",
+                        isToday ? "bg-[hsl(var(--today))]" : "bg-transparent",
+                      )}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex rounded-lg bg-muted p-0.5">
                 <button
-                  key={date}
                   type="button"
-                  onClick={() => setSelectedDate(date)}
-                  aria-pressed={isSelected}
+                  onClick={() => setMobileView("tasks")}
+                  aria-pressed={mobileView === "tasks"}
                   className={cn(
-                    "flex min-w-0 flex-1 basis-0 flex-col items-center gap-0.5 rounded-xl border px-1 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isSelected
-                      ? "border-primary/35 bg-primary/10 text-primary"
-                      : "border-transparent text-muted-foreground hover:bg-accent",
+                    "flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors",
+                    mobileView === "tasks"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground",
                   )}
                 >
-                  <span className="text-[9px] font-semibold uppercase tracking-[0.08em]">
-                    {weekdayShort(date)}
-                  </span>
-                  <span className="text-sm font-semibold tabular-nums leading-none">
-                    {dayNumber(date)}
-                  </span>
-                  <span
-                    className={cn(
-                      "mt-0.5 size-1 rounded-full",
-                      isToday ? "bg-primary" : "bg-transparent",
-                    )}
-                  />
+                  <ListTodo className="size-3.5" />
+                  Tâches
                 </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center justify-between gap-2 px-3 pb-2 lg:hidden">
-            <div className="inline-flex rounded-lg bg-muted p-0.5">
-              <button
-                type="button"
-                onClick={() => setMobileView("tasks")}
-                aria-pressed={mobileView === "tasks"}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors",
-                  mobileView === "tasks"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground",
-                )}
-              >
-                <ListTodo className="size-3.5" />
-                Tâches
-              </button>
-              <button
-                type="button"
-                onClick={() => setMobileView("agenda")}
-                aria-pressed={mobileView === "agenda"}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors",
-                  mobileView === "agenda"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground",
-                )}
-              >
-                <CalendarDays className="size-3.5" />
-                Agenda
-              </button>
-            </div>
-            <span className="truncate text-[11px] text-muted-foreground">
-              {formatLongDate(selectedDate)}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex min-h-0 flex-1">
-          <div className="hidden min-h-0 min-w-0 flex-1 lg:block">
-            <div className="planner-scroll flex h-full snap-x snap-proximity gap-2.5 overflow-x-auto px-4 py-3">
-              {dates.map((date) => (
-                <DayColumn
-                  key={date}
-                  date={date}
-                  today={today}
-                  tasks={tasks.filter((task) => task.scheduledDate === date)}
-                  selected={selectedDate === date}
-                  onSelect={setSelectedDate}
-                  onToggle={toggleTask}
-                  onDelete={deleteTask}
-                  onDropTask={moveTaskToDay}
-                  onAddTask={addTask}
-                  className="w-[258px] shrink-0 snap-start"
-                />
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setMobileView("agenda")}
+                  aria-pressed={mobileView === "agenda"}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors",
+                    mobileView === "agenda"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  <CalendarDays className="size-3.5" />
+                  Agenda
+                </button>
+              </div>
+              <span className="text-[11px] text-muted-foreground">
+                {formatRange(dates[0], dates[dates.length - 1])}
+              </span>
             </div>
           </div>
 
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:hidden">
-            {mobileView === "tasks" ? (
-              <div className="flex min-h-0 flex-1 p-3">
-                <DayColumn
+          {/* Board */}
+          <div className="flex min-h-0 flex-1">
+            <div className="hidden min-h-0 min-w-0 flex-1 lg:flex">
+              <div className="planner-scroll flex h-full w-full overflow-x-auto">
+                {dates.map((date) => (
+                  <DayColumn
+                    key={date}
+                    date={date}
+                    today={today}
+                    tasks={tasks.filter((task) => task.scheduledDate === date)}
+                    selected={selectedDate === date}
+                    onSelect={setSelectedDate}
+                    onToggle={toggleTask}
+                    onDelete={deleteTask}
+                    onDropTask={moveTaskToDay}
+                    onAddTask={addTask}
+                    className="w-[248px] shrink-0"
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:hidden">
+              {mobileView === "tasks" ? (
+                <div className="flex min-h-0 flex-1">
+                  <DayColumn
+                    date={selectedDate}
+                    today={today}
+                    tasks={tasks.filter(
+                      (task) => task.scheduledDate === selectedDate,
+                    )}
+                    selected
+                    onSelect={setSelectedDate}
+                    onToggle={toggleTask}
+                    onDelete={deleteTask}
+                    onDropTask={moveTaskToDay}
+                    onAddTask={addTask}
+                    className="w-full border-r-0"
+                  />
+                </div>
+              ) : (
+                <Timebox
                   date={selectedDate}
                   today={today}
-                  tasks={tasks.filter(
-                    (task) => task.scheduledDate === selectedDate,
-                  )}
-                  selected
-                  onSelect={setSelectedDate}
-                  onToggle={toggleTask}
-                  onDelete={deleteTask}
-                  onDropTask={moveTaskToDay}
-                  onAddTask={addTask}
-                  className="flex-1"
+                  tasks={tasks}
+                  events={events}
+                  onPrev={() => moveSelected(-1)}
+                  onNext={() => moveSelected(1)}
+                  onToday={goToday}
+                  onSchedule={scheduleTask}
+                  onAutoSchedule={autoSchedule}
+                  className="w-full border-l-0"
                 />
-              </div>
-            ) : (
-              <Timebox
-                date={selectedDate}
-                today={today}
-                tasks={tasks}
-                events={events}
-                onPrev={() => moveSelected(-1)}
-                onNext={() => moveSelected(1)}
-                onSchedule={scheduleTask}
-                onAutoSchedule={autoSchedule}
-                className="border-l-0"
-              />
-            )}
-          </div>
+              )}
+            </div>
 
-          <Timebox
-            date={selectedDate}
-            today={today}
-            tasks={tasks}
-            events={events}
-            onPrev={() => moveSelected(-1)}
-            onNext={() => moveSelected(1)}
-            onSchedule={scheduleTask}
-            onAutoSchedule={autoSchedule}
-            className="hidden w-[316px] shrink-0 xl:flex"
-          />
+            <Timebox
+              date={selectedDate}
+              today={today}
+              tasks={tasks}
+              events={events}
+              onPrev={() => moveSelected(-1)}
+              onNext={() => moveSelected(1)}
+              onToday={goToday}
+              onSchedule={scheduleTask}
+              onAutoSchedule={autoSchedule}
+              className="hidden w-[300px] shrink-0 xl:flex"
+            />
+          </div>
         </div>
       </div>
 
@@ -411,7 +457,9 @@ export function PlannerShell({
           />
           <div className="ds-rise-sm absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col border-r border-border bg-background shadow-2xl">
             <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/60 px-4">
-              <Brand href="/protected" />
+              <span className="text-lg font-bold lowercase tracking-tight">
+                dayslot
+              </span>
               <button
                 type="button"
                 onClick={() => setDumpOpen(false)}
@@ -428,6 +476,7 @@ export function PlannerShell({
               brainDumpId={brainDumpId}
               onAddTask={addDumpTask}
               onScheduleToToday={scheduleToToday}
+              onToggle={toggleTask}
               onDelete={deleteTask}
               className="min-h-0 flex-1 border-0"
             />
@@ -435,6 +484,73 @@ export function PlannerShell({
         </div>
       )}
     </div>
+  );
+}
+
+function ToolbarButton({
+  icon,
+  children,
+}: {
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {icon}
+      <span className="hidden xl:inline">{children}</span>
+    </button>
+  );
+}
+
+function UserMenu({ userName }: { userName: string }) {
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const initial = userName.charAt(0).toUpperCase();
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label="Mon compte"
+          className="ml-1 grid size-8 place-items-center rounded-full bg-gradient-to-br from-amber-300 to-rose-400 text-[12px] font-semibold text-white ring-2 ring-white/70 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:ring-white/10"
+        >
+          {initial}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+          Connecté en tant que{" "}
+          <span className="text-foreground">{userName}</span>
+        </div>
+        <DropdownMenuSeparator />
+        {mounted && (
+          <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+            <DropdownMenuRadioItem value="light" className="gap-2">
+              <Sun className="size-4 text-muted-foreground" /> Clair
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="dark" className="gap-2">
+              <Moon className="size-4 text-muted-foreground" /> Sombre
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="system" className="gap-2">
+              <Laptop className="size-4 text-muted-foreground" /> Système
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        )}
+        <DropdownMenuSeparator />
+        <div className="p-1">
+          <LogoutButton />
+        </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -446,7 +562,7 @@ function PlannerLoading() {
       aria-label="Chargement du planning"
     >
       <span className="size-3.5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary motion-reduce:animate-none" />
-      Chargement du planning�
+      Chargement du planning…
     </div>
   );
 }

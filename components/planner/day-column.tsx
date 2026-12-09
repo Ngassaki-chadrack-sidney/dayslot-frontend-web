@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Plus, Sparkles } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import {
   DAILY_CAPACITY_MINUTES,
   dayNumber,
-  formatDuration,
+  formatClock,
   monthShort,
   weekdayShort,
 } from "./planner-data";
@@ -38,7 +38,6 @@ export function DayColumn({
   onAddTask: (date: string, title: string) => void;
   className?: string;
 }) {
-  const [isAdding, setIsAdding] = useState(false);
   const [draft, setDraft] = useState("");
   const [isOver, setIsOver] = useState(false);
 
@@ -53,12 +52,7 @@ export function DayColumn({
     100,
     Math.round((totalMinutes / DAILY_CAPACITY_MINUTES) * 100),
   );
-  const capacityColor =
-    totalMinutes > DAILY_CAPACITY_MINUTES
-      ? "bg-destructive"
-      : totalMinutes > DAILY_CAPACITY_MINUTES * 0.75
-        ? "bg-amber-500"
-        : "bg-primary";
+  const overCapacity = totalMinutes > DAILY_CAPACITY_MINUTES;
 
   const sorted = [...pending].sort((a, b) =>
     (a.scheduledStart ?? "99:99").localeCompare(b.scheduledStart ?? "99:99"),
@@ -96,10 +90,9 @@ export function DayColumn({
         }
       }}
       className={cn(
-        "relative flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border bg-card/55 transition-[border-color,box-shadow,background-color]",
-        isToday ? "border-primary/25 bg-primary/[0.035]" : "border-border/65",
-        selected && "ring-2 ring-primary/20",
-        isOver && "border-primary/60 ring-2 ring-primary/40",
+        "relative flex h-full min-h-0 flex-col border-r planner-line bg-transparent transition-colors",
+        selected && "bg-[hsl(var(--today)/0.025)]",
+        isOver && "bg-primary/[0.05]",
         className,
       )}
     >
@@ -107,70 +100,71 @@ export function DayColumn({
         type="button"
         onClick={() => onSelect(date)}
         aria-pressed={selected}
-        className="group flex w-full flex-col gap-2.5 border-b border-border/55 p-3 text-left transition-colors hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="flex shrink-0 items-center justify-between gap-2 px-4 pb-2 pt-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-col">
-            <span
-              className={cn(
-                "text-[10px] font-semibold uppercase tracking-[0.16em]",
-                isToday ? "text-primary" : "text-muted-foreground",
-              )}
-            >
-              {weekdayShort(date)}
+        <div className="flex min-w-0 items-center gap-2">
+          <h3 className="truncate text-[15px] font-semibold tracking-tight text-foreground">
+            {weekdayShort(date)} {dayNumber(date)}{" "}
+            <span className="font-medium text-muted-foreground">
+              {monthShort(date)}
             </span>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-semibold leading-none tracking-tight">
-                {dayNumber(date)}
-              </span>
-              <span className="text-[11px] text-muted-foreground">
-                {monthShort(date)}
-              </span>
-            </div>
-          </div>
-
-          {isToday ? (
-            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-primary">
+          </h3>
+          {isToday && (
+            <span className="shrink-0 rounded-md bg-[hsl(var(--today)/0.12)] px-1.5 py-0.5 text-[10px] font-semibold text-[hsl(var(--today))]">
               Aujourd&apos;hui
             </span>
-          ) : tasks.length > 0 ? (
-            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-              {tasks.length}
-            </span>
-          ) : null}
+          )}
         </div>
-
-        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-          <span>
-            {pending.length === 0
-              ? "Journée libre"
-              : `${pending.length} tâche${pending.length > 1 ? "s" : ""}${
-                  completed.length > 0
-                    ? ` · ${completed.length} faite${completed.length > 1 ? "s" : ""}`
-                    : ""
-                }`}
+        {isToday ? (
+          <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
+            Focus
           </span>
-          <span className="tabular-nums">
-            {totalMinutes > 0 ? formatDuration(totalMinutes) : "—"}
+        ) : (
+          <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground/80">
+            {totalMinutes > 0 ? formatClock(totalMinutes) : ""}
           </span>
-        </div>
-
-        <div className="h-1 overflow-hidden rounded-full bg-muted">
-          <div
-            className={cn("h-full rounded-full transition-all", capacityColor)}
-            style={{ width: `${capacity}%` }}
-          />
-        </div>
+        )}
       </button>
 
-      <div className="planner-scroll flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-2">
+      <form onSubmit={submitDraft} className="shrink-0 px-3 pb-2">
+        <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60 focus-within:bg-muted/60">
+          <span className="grid size-5 shrink-0 place-items-center rounded-full border border-dashed border-muted-foreground/40 text-muted-foreground">
+            <Plus className="size-3" />
+          </span>
+          <input
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Ajouter une tâche"
+            aria-label={`Ajouter une tâche le ${date}`}
+            className="h-6 min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground/70"
+          />
+          <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+            {formatClock(totalMinutes)}
+          </span>
+        </div>
+      </form>
+
+      <div className="h-px shrink-0 bg-border/60" />
+
+      {overCapacity && (
+        <div className="shrink-0 px-3 pt-2">
+          <div className="h-1 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full rounded-full bg-destructive/80"
+              style={{ width: `${capacity}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="planner-scroll flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-3">
         {tasks.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/70 px-4 py-8 text-center">
+          <div className="mt-1 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/70 px-4 py-8 text-center">
             <span className="grid size-8 place-items-center rounded-full bg-primary/10 text-primary">
               <Sparkles className="size-4" />
             </span>
-            <p className="text-xs text-muted-foreground">
-              Rien de prévu. Glisse une tâche ici.
+            <p className="text-[12px] text-muted-foreground">
+              Rien de prévu. Dépose une tâche ici.
             </p>
           </div>
         ) : (
@@ -202,52 +196,6 @@ export function DayColumn({
               />
             ))}
           </>
-        )}
-      </div>
-
-      <div className="border-t border-border/55 p-1.5">
-        {isAdding ? (
-          <form
-            onSubmit={submitDraft}
-            className="flex items-center gap-1.5 rounded-lg border border-input bg-background px-2 shadow-sm focus-within:ring-1 focus-within:ring-ring"
-          >
-            <Plus className="size-3.5 shrink-0 text-muted-foreground" />
-            <input
-              autoFocus
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onBlur={() => {
-                if (!draft.trim()) {
-                  setIsAdding(false);
-                }
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  setDraft("");
-                  setIsAdding(false);
-                }
-              }}
-              placeholder="Nouvelle tâche"
-              aria-label={`Ajouter une tâche le ${date}`}
-              className="h-8 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/60"
-            />
-            <button
-              type="submit"
-              aria-label="Ajouter"
-              className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <ArrowRight className="size-3.5" />
-            </button>
-          </form>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setIsAdding(true)}
-            className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Plus className="size-3.5" />
-            Ajouter une tâche
-          </button>
         )}
       </div>
     </section>

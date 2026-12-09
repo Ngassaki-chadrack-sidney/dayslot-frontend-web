@@ -1,12 +1,27 @@
 "use client";
 
-import { CalendarPlus, Inbox, ListTodo, Plus, Sparkles, X } from "lucide-react";
+import {
+  CalendarPlus,
+  ChevronDown,
+  Folder,
+  List,
+  PieChart,
+  Plus,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 
-import { toneStyles } from "./planner-data";
+import { formatClock, toneStyles } from "./planner-data";
 import type { Task, TaskList } from "./planner-types";
+import { TaskCheckbox } from "./task-checkbox";
+
+const railItems = [
+  { icon: List, label: "Tâches", active: true },
+  { icon: PieChart, label: "Répartition", active: false },
+  { icon: Folder, label: "Dossiers", active: false },
+];
 
 export function PlannerSidebar({
   userName,
@@ -15,6 +30,7 @@ export function PlannerSidebar({
   brainDumpId,
   onAddTask,
   onScheduleToToday,
+  onToggle,
   onDelete,
   className,
 }: {
@@ -24,6 +40,7 @@ export function PlannerSidebar({
   brainDumpId?: string;
   onAddTask: (title: string) => void;
   onScheduleToToday: (id: string) => void;
+  onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   className?: string;
 }) {
@@ -33,6 +50,11 @@ export function PlannerSidebar({
     (task) =>
       task.listId === brainDumpId && !task.completed && !task.scheduledDate,
   );
+  const dumpMinutes = dumpTasks.reduce(
+    (sum, task) => sum + (task.estimatedMinutes ?? 0),
+    0,
+  );
+  const otherLists = lists.filter((list) => !list.isBrainDump);
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,128 +70,153 @@ export function PlannerSidebar({
   return (
     <aside
       className={cn(
-        "flex h-full min-h-0 flex-col border-r border-border/60 bg-background/50",
+        "flex h-full min-h-0 flex-col border-r planner-line",
         className,
       )}
+      aria-label={`Brain dump de ${userName}`}
     >
-      <div className="shrink-0 px-4 pb-3 pt-4">
-        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-          Bonjour
-        </p>
-        <p className="truncate text-lg font-semibold tracking-tight">
-          {userName}
-        </p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          On fait de la place dans ta tête ?
-        </p>
+      <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-3">
+        <div className="flex items-center gap-2.5">
+          <span className="pl-1 text-[22px] font-bold lowercase tracking-tight text-foreground">
+            dayslot
+          </span>
+          <div className="flex items-center gap-0.5">
+            {railItems.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                aria-label={item.label}
+                className={cn(
+                  "grid size-7 place-items-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  item.active
+                    ? "bg-muted text-foreground"
+                    : "text-muted-foreground/70 hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <item.icon className="size-3.5" />
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <div className="planner-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        <section>
-          <div className="flex items-center justify-between px-1.5">
-            <div className="flex items-center gap-1.5">
-              <Inbox className="size-3.5 text-muted-foreground" />
-              <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-                Brain dump
-              </h2>
-            </div>
-            <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-muted-foreground">
-              {dumpTasks.length}
+      <div className="planner-scroll min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
+        <div className="flex items-center justify-between px-1.5 pb-2 pt-1">
+          <button
+            type="button"
+            className="flex items-center gap-1.5 rounded-md text-[13px] font-semibold text-foreground transition-colors hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="text-[13px] leading-none">🧠</span>
+            Brain Dump
+            <ChevronDown className="size-3.5 text-muted-foreground" />
+          </button>
+        </div>
+
+        <form onSubmit={submit}>
+          <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60 focus-within:bg-muted/60">
+            <span className="grid size-5 shrink-0 place-items-center rounded-full border border-dashed border-muted-foreground/40 text-muted-foreground">
+              <Plus className="size-3" />
+            </span>
+            <input
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="Add a task"
+              aria-label="Add a task"
+              className="h-6 min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground/70"
+            />
+            <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
+              {formatClock(dumpMinutes)}
             </span>
           </div>
+        </form>
 
-          <form onSubmit={submit} className="mt-2 px-0.5">
-            <div className="flex items-center gap-1.5 rounded-lg border border-input bg-background px-2 shadow-sm focus-within:ring-1 focus-within:ring-ring">
-              <Plus className="size-3.5 shrink-0 text-muted-foreground" />
-              <input
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder="Une idée en tête…"
-                aria-label="Ajouter au Brain dump"
-                className="h-8 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/60"
-              />
+        <div className="mt-1 flex flex-col gap-1.5">
+          {dumpTasks.length === 0 ? (
+            <div className="mx-0.5 mt-1 rounded-xl border border-dashed border-border/70 px-3 py-5 text-center">
+              <p className="text-[12px] text-muted-foreground">
+                Ta tête est vide. Profite.
+              </p>
             </div>
-          </form>
+          ) : (
+            dumpTasks.map((task) => {
+              const tone = toneStyles[task.label?.tone ?? "gray"];
 
-          <div className="mt-2 flex flex-col gap-0.5">
-            {dumpTasks.length === 0 ? (
-              <div className="mx-0.5 rounded-lg border border-dashed border-border/70 px-3 py-4 text-center">
-                <p className="text-xs text-muted-foreground">
-                  Ta tête est vide. Profite.
-                </p>
-              </div>
-            ) : (
-              dumpTasks.map((task) => {
-                const label = task.label ? toneStyles[task.label.tone] : null;
-
-                return (
-                  <article
-                    key={task.id}
-                    draggable
-                    onDragStart={(event) => {
-                      event.dataTransfer.setData("text/plain", task.id);
-                      event.dataTransfer.effectAllowed = "move";
-                    }}
-                    className="group flex cursor-grab items-start gap-2 rounded-lg border border-transparent px-1.5 py-1.5 transition-colors hover:border-border/70 hover:bg-card active:cursor-grabbing"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onScheduleToToday(task.id)}
-                      aria-label={`Planifier « ${task.title} » aujourd'hui`}
-                      title="Planifier aujourd'hui"
-                      className="mt-0.5 grid size-5 shrink-0 place-items-center rounded text-muted-foreground/50 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <CalendarPlus className="size-3.5" />
-                    </button>
+              return (
+                <article
+                  key={task.id}
+                  draggable
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData("text/plain", task.id);
+                    event.dataTransfer.effectAllowed = "move";
+                  }}
+                  className="group relative cursor-grab rounded-xl border border-border/70 bg-card px-2.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] hover:border-border hover:shadow-sm active:cursor-grabbing"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <TaskCheckbox
+                      checked={task.completed}
+                      onToggle={() => onToggle(task.id)}
+                      label={`Terminer « ${task.title} »`}
+                      className="mt-0.5"
+                    />
 
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] leading-5 text-foreground/90">
+                      <p className="pr-12 text-[13px] leading-snug text-foreground">
                         {task.title}
                       </p>
-                      {task.label && label && (
-                        <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
+
+                      {task.label && (
+                        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                           <span
-                            className={cn("size-1.5 rounded-full", label.dot)}
+                            className={cn(
+                              "size-1.5 rounded-full",
+                              tone.dot,
+                            )}
                           />
                           {task.label.name}
                         </div>
                       )}
                     </div>
+                  </div>
 
+                  {task.estimatedMinutes ? (
+                    <span className="absolute right-2 top-2 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground group-hover:hidden">
+                      {formatClock(task.estimatedMinutes)}
+                    </span>
+                  ) : null}
+
+                  <div className="absolute right-1.5 top-1.5 hidden items-center gap-0.5 group-hover:flex">
+                    <button
+                      type="button"
+                      onClick={() => onScheduleToToday(task.id)}
+                      aria-label={`Planifier « ${task.title} » aujourd'hui`}
+                      title="Planifier aujourd'hui"
+                      className="grid size-6 place-items-center rounded-md bg-card text-muted-foreground/70 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <CalendarPlus className="size-3.5" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => onDelete(task.id)}
                       aria-label={`Supprimer « ${task.title} »`}
-                      className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground/40 transition-[opacity,color,background-color] hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:text-muted-foreground/70"
+                      title="Supprimer"
+                      className="grid size-6 place-items-center rounded-md bg-card text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <X className="size-3" />
+                      <X className="size-3.5" />
                     </button>
-                  </article>
-                );
-              })
-            )}
-          </div>
-
-          {dumpTasks.length > 0 && (
-            <p className="mt-1.5 flex items-center gap-1 px-1.5 text-[10px] text-muted-foreground/70">
-              <span className="inline-block size-1 rounded-full bg-primary/60" />
-              Glisse une tâche sur un jour pour la planifier.
-            </p>
+                  </div>
+                </article>
+              );
+            })
           )}
-        </section>
+        </div>
 
-        <section className="mt-6">
-          <div className="flex items-center gap-1.5 px-1.5">
-            <ListTodo className="size-3.5 text-muted-foreground" />
-            <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-              Listes
+        {otherLists.length > 0 && (
+          <section className="mt-6">
+            <h2 className="px-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/80">
+              Lists
             </h2>
-          </div>
-
-          <div className="mt-2 flex flex-col gap-0.5">
-            {lists
-              .filter((list) => !list.isBrainDump)
-              .map((list) => {
+            <div className="mt-1.5 flex flex-col gap-0.5">
+              {otherLists.map((list) => {
                 const count = tasks.filter(
                   (task) => task.listId === list.id && !task.completed,
                 ).length;
@@ -178,38 +225,25 @@ export function PlannerSidebar({
                 return (
                   <div
                     key={list.id}
-                    className="flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-[13px]"
+                    className="flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-[13px] text-foreground/90 transition-colors hover:bg-muted/60"
                   >
                     {list.emoji ? (
                       <span className="w-3.5 text-center text-xs leading-none">
                         {list.emoji}
                       </span>
                     ) : (
-                      <span className={cn("size-1.5 rounded-full", tone.dot)} />
+                      <span className={cn("size-2 rounded-full", tone.dot)} />
                     )}
                     <span className="min-w-0 flex-1 truncate">{list.name}</span>
-                    <span className="text-[10px] tabular-nums text-muted-foreground">
-                      {count > 0 ? count : "—"}
+                    <span className="text-[11px] tabular-nums text-muted-foreground">
+                      {count > 0 ? count : ""}
                     </span>
                   </div>
                 );
               })}
-          </div>
-        </section>
-      </div>
-
-      <div className="shrink-0 border-t border-border/60 p-3">
-        <div className="flex items-start gap-2 rounded-xl border border-primary/15 bg-primary/[0.06] p-3">
-          <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
-            <Sparkles className="size-3.5" />
-          </span>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
-            <span className="font-medium text-foreground">
-              Un jour à la fois.
-            </span>{" "}
-            Les tâches non terminées rouleront vers demain.
-          </p>
-        </div>
+            </div>
+          </section>
+        )}
       </div>
     </aside>
   );

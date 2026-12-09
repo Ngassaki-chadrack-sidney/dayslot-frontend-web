@@ -3,60 +3,83 @@ import type { Priority, Tone } from "./planner-types";
 export const DAY_COUNT = 7;
 export const TIMEBOX_START = 8;
 export const TIMEBOX_END = 20;
-export const PIXELS_PER_HOUR = 62;
+export const PIXELS_PER_HOUR = 72;
 export const DAILY_CAPACITY_MINUTES = 360;
 
 export const toneStyles: Record<
   Tone,
-  { dot: string; text: string; soft: string; border: string }
+  {
+    dot: string;
+    text: string;
+    soft: string;
+    border: string;
+    block: string;
+    blockMeta: string;
+  }
 > = {
   teal: {
-    dot: "bg-teal-500",
-    text: "text-teal-700 dark:text-teal-300",
-    soft: "bg-teal-500/10",
-    border: "border-teal-500/25",
+    dot: "bg-emerald-500",
+    text: "text-emerald-700 dark:text-emerald-300",
+    soft: "bg-emerald-500/10",
+    border: "border-emerald-500/25",
+    block: "border-emerald-600/30 bg-emerald-600 text-white",
+    blockMeta: "text-white/80",
   },
   blue: {
     dot: "bg-sky-500",
     text: "text-sky-700 dark:text-sky-300",
     soft: "bg-sky-500/10",
     border: "border-sky-500/25",
+    block: "border-sky-200 bg-sky-100 text-sky-950 dark:border-sky-500/30 dark:bg-sky-500/20 dark:text-sky-100",
+    blockMeta: "text-sky-800/80 dark:text-sky-100/70",
   },
   purple: {
     dot: "bg-violet-500",
     text: "text-violet-700 dark:text-violet-300",
     soft: "bg-violet-500/10",
     border: "border-violet-500/25",
+    block: "border-indigo-600/30 bg-indigo-500 text-white",
+    blockMeta: "text-white/80",
   },
   amber: {
     dot: "bg-amber-500",
     text: "text-amber-700 dark:text-amber-300",
     soft: "bg-amber-500/10",
     border: "border-amber-500/25",
+    block: "border-amber-600/30 bg-amber-500 text-white",
+    blockMeta: "text-white/80",
   },
   lime: {
     dot: "bg-lime-500",
     text: "text-lime-700 dark:text-lime-300",
     soft: "bg-lime-500/10",
     border: "border-lime-500/25",
+    block: "border-lime-600/30 bg-lime-400 text-lime-950",
+    blockMeta: "text-lime-900/70",
   },
   pink: {
     dot: "bg-pink-500",
     text: "text-pink-700 dark:text-pink-300",
     soft: "bg-pink-500/10",
     border: "border-pink-500/25",
+    block: "border-pink-600/30 bg-pink-500 text-white",
+    blockMeta: "text-white/80",
   },
   orange: {
     dot: "bg-orange-500",
     text: "text-orange-700 dark:text-orange-300",
     soft: "bg-orange-500/10",
     border: "border-orange-500/25",
+    block: "border-orange-600/30 bg-orange-500 text-white",
+    blockMeta: "text-white/80",
   },
   gray: {
     dot: "bg-slate-400",
     text: "text-slate-600 dark:text-slate-300",
     soft: "bg-slate-500/10",
     border: "border-slate-500/25",
+    block: "border-slate-300 bg-slate-200 text-slate-800 dark:border-slate-500/30 dark:bg-slate-600/40 dark:text-slate-100",
+    blockMeta: "text-slate-600/80 dark:text-slate-300/70",
   },
 };
 
@@ -166,6 +189,41 @@ export function formatDuration(minutes: number) {
   }
 
   return `${hours} h ${String(rest).padStart(2, "0")}`;
+}
+
+export function formatClock(minutes: number) {
+  const safe = Math.max(0, Math.round(minutes));
+  const hours = Math.floor(safe / 60);
+  const rest = safe % 60;
+  return `${hours}:${String(rest).padStart(2, "0")}`;
+}
+
+export function minutesToClockLabel(minutes: number) {
+  const safe = ((Math.round(minutes) % (24 * 60)) + 24 * 60) % (24 * 60);
+  const hours = Math.floor(safe / 60);
+  const rest = safe % 60;
+  const display = hours % 12 === 0 ? 12 : hours % 12;
+  return `${display}:${String(rest).padStart(2, "0")}`;
+}
+
+export function formatClockRange(startMinutes: number, durationMinutes: number) {
+  return `${minutesToClockLabel(startMinutes)} - ${minutesToClockLabel(
+    startMinutes + durationMinutes,
+  )}`;
+}
+
+export function formatTime12(time: string) {
+  const [hours, minutes] = time.split(":").map(Number);
+  const suffix = hours < 12 ? "am" : "pm";
+  const display = hours % 12 === 0 ? 12 : hours % 12;
+  return `${display}:${String(minutes).padStart(2, "0")}${suffix}`;
+}
+
+export function formatHourLabel(hour: number) {
+  const normalized = ((hour % 24) + 24) % 24;
+  const suffix = normalized < 12 ? "AM" : "PM";
+  const display = normalized % 12 === 0 ? 12 : normalized % 12;
+  return `${display}${suffix}`;
 }
 
 export function timeToMinutes(time: string) {
