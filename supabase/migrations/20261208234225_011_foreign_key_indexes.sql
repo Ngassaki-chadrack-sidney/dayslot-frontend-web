@@ -1,0 +1,16 @@
+create index attachments_task on public.attachments(task_id, user_id);
+create index calendar_accounts_user on public.calendar_accounts(user_id);
+create index calendar_events_calendar on public.calendar_events(calendar_id, user_id);
+create index calendar_outbox_user on public.calendar_outbox(user_id);
+create index calendars_account on public.calendars(account_id, user_id);
+create index idempotency_keys_user on public.idempotency_keys(user_id);
+create index inbound_email_messages_user on public.inbound_email_messages(user_id);
+create index recurrence_rules_user on public.recurrence_rules(user_id);
+create index subtasks_task_user on public.subtasks(task_id, user_id);
+create index task_calendar_links_calendar on public.task_calendar_links(calendar_id, user_id);
+create index task_templates_label on public.task_templates(label_id, user_id);
+create index task_templates_user on public.task_templates(user_id);
+create index tasks_label on public.tasks(label_id, user_id);
+create index tasks_list on public.tasks(list_id, user_id);
+create index tasks_rule on public.tasks(recurrence_rule_id, user_id);
+create index time_entries_task on public.time_entries(task_id, user_id);

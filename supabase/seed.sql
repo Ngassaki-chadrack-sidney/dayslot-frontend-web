@@ -1,0 +1,35 @@
+-- Seed exécuté après les migrations lors d'un `supabase db reset`.
+--
+-- Le remote (sxtussrxhhrcerdcpxxm) contient déjà les données réelles ; ce seed ne
+-- sert qu'au développement local. Les utilisateurs de démo ne sont donc pas créés
+-- par défaut. Pour en activer, décommenter le bloc ci-dessous (les triggers
+-- `handle_new_user` créent automatiquement profils, réglages et Brain dump).
+--
+-- Les tests pgTAP de `tests/` créent leurs propres fixtures dans une transaction.
+
+-- do $$
+-- declare
+--   demo record;
+-- begin
+--   for demo in
+--     select * from (values
+--       ('00000000-0000-0000-0000-0000000000a1'::uuid, 'alice@example.com'),
+--       ('00000000-0000-0000-0000-0000000000b2'::uuid, 'bob@example.com')
+--     ) as t(id, email)
+--   loop
+--     insert into auth.users (
+--       instance_id, id, aud, role, email, encrypted_password,
+--       email_confirmed_at, created_at, updated_at,
+--       raw_app_meta_data, raw_user_meta_data
+--     )
+--     values (
+--       '00000000-0000-0000-0000-000000000000', demo.id, 'authenticated',
+--       'authenticated', demo.email,
+--       extensions.crypt('password', extensions.gen_salt('bf')),
+--       now(), now(), now(),
+--       '{"provider":"email","providers":["email"]}'::jsonb,
+--       '{}'::jsonb
+--     )
+--     on conflict (id) do nothing;
+--   end loop;
+-- end $$;
