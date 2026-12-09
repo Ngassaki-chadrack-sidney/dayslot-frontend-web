@@ -10,10 +10,16 @@ export default function ProtectedLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-svh flex-col bg-background">
-      <header className="border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5">
-          <Brand />
+    <div className="flex h-svh flex-col overflow-hidden bg-background">
+      <header className="z-40 shrink-0 border-b border-border/60 bg-background/80 backdrop-blur">
+        <div className="flex h-14 w-full items-center justify-between px-4 lg:px-6">
+          <div className="flex items-center gap-3">
+            <Brand href="/protected" />
+            <span className="hidden h-5 w-px bg-border sm:block" />
+            <span className="hidden text-sm text-muted-foreground sm:block">
+              Planner
+            </span>
+          </div>
           <div className="flex items-center gap-1.5">
             <ThemeSwitcher />
             <Suspense fallback={null}>
@@ -22,7 +28,7 @@ export default function ProtectedLayout({
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10">
+      <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {children}
       </main>
     </div>

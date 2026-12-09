@@ -86,7 +86,7 @@ export function LoginForm({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-11"
+            className="h-11 caret-primary transition-[color,background-color,border-color,box-shadow] duration-200 focus-visible:ring-2"
           />
         </div>
 
@@ -108,7 +108,7 @@ export function LoginForm({
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="h-11 pr-10"
+              className="h-11 pr-10 caret-primary transition-[color,background-color,border-color,box-shadow] duration-200 focus-visible:ring-2"
             />
             <button
               type="button"
@@ -121,17 +121,19 @@ export function LoginForm({
               }
               tabIndex={-1}
             >
-              {showPassword ? (
-                <EyeOff className="size-4" />
-              ) : (
-                <Eye className="size-4" />
-              )}
+              <span key={showPassword ? "on" : "off"} className="ds-pop grid">
+                {showPassword ? (
+                  <EyeOff className="size-4" />
+                ) : (
+                  <Eye className="size-4" />
+                )}
+              </span>
             </button>
           </div>
         </div>
 
         {error && (
-          <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
+          <div className="ds-error-in flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
             <AlertCircle className="mt-0.5 size-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -139,7 +141,11 @@ export function LoginForm({
 
         <Button
           type="submit"
-          className="h-11 w-full text-sm font-semibold"
+          className="h-11 w-full text-sm font-semibold active:scale-[0.99]"
+          style={{
+            transitionProperty:
+              "color, background-color, box-shadow, transform",
+          }}
           disabled={isLoading}
         >
           {isLoading && <Loader2 className="size-4 animate-spin" />}
