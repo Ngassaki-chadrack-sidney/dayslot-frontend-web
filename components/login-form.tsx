@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 export function LoginForm({
   className,
@@ -37,9 +38,13 @@ export function LoginForm({
       });
       if (error) throw error;
 
+      toast.success("Connexion reussie !");
       router.push(next);
       router.refresh();
     } catch (error: unknown) {
+      toast.error("Erreur de connexion", {
+        description: "Vérifie tes identifiants et réessaie.",
+      });
       setError(
         error instanceof Error
           ? error.message

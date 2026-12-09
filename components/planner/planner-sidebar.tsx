@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  CalendarPlus,
-  Inbox,
-  ListTodo,
-  Plus,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { CalendarPlus, Inbox, ListTodo, Plus, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -135,7 +128,9 @@ export function PlannerSidebar({
                       </p>
                       {task.label && label && (
                         <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
-                          <span className={cn("size-1.5 rounded-full", label.dot)} />
+                          <span
+                            className={cn("size-1.5 rounded-full", label.dot)}
+                          />
                           {task.label.name}
                         </div>
                       )}
@@ -192,9 +187,7 @@ export function PlannerSidebar({
                     ) : (
                       <span className={cn("size-1.5 rounded-full", tone.dot)} />
                     )}
-                    <span className="min-w-0 flex-1 truncate">
-                      {list.name}
-                    </span>
+                    <span className="min-w-0 flex-1 truncate">{list.name}</span>
                     <span className="text-[10px] tabular-nums text-muted-foreground">
                       {count > 0 ? count : "—"}
                     </span>
@@ -211,7 +204,9 @@ export function PlannerSidebar({
             <Sparkles className="size-3.5" />
           </span>
           <p className="text-[11px] leading-relaxed text-muted-foreground">
-            <span className="font-medium text-foreground">Un jour à la fois.</span>{" "}
+            <span className="font-medium text-foreground">
+              Un jour à la fois.
+            </span>{" "}
             Les tâches non terminées rouleront vers demain.
           </p>
         </div>

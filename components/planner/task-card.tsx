@@ -4,11 +4,7 @@ import { CheckCircle2, Circle, Clock3, Flag, Timer, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-import {
-  formatDuration,
-  priorityStyles,
-  toneStyles,
-} from "./planner-data";
+import { formatDuration, priorityStyles, toneStyles } from "./planner-data";
 import type { Task } from "./planner-types";
 
 export function TaskCard({

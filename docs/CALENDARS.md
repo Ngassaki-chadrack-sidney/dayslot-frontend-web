@@ -5,23 +5,23 @@
 
 ## 1. Réalité technique (à connaître avant de coder)
 
-| Fournisseur | API publique ? | Conséquence |
-|-------------|----------------|-------------|
-| **Google Calendar** | Oui : API REST + OAuth 2.0 + notifications push (webhooks) | Synchronisation **côté serveur** possible, identique sur web et mobile |
+| Fournisseur                 | API publique ?                                                                                                                                                          | Conséquence                                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Google Calendar**         | Oui : API REST + OAuth 2.0 + notifications push (webhooks)                                                                                                              | Synchronisation **côté serveur** possible, identique sur web et mobile                                    |
 | **Apple Calendar (iCloud)** | **Pas d'API REST/OAuth officielle pour les calendriers.** Deux voies : (1) **EventKit sur l'appareil** (iOS), (2) **CalDAV** vers iCloud avec un **mot de passe d'app** | Sur iPhone/iPad, on lit/écrit **localement** ; pour le web, CalDAV (fragile) ou lien ICS en lecture seule |
-| Android | Le « Calendar Provider » du téléphone expose les calendriers des comptes (dont **Google**) | `expo-calendar` lit les calendriers Google **sans OAuth** sur Android |
-| « Se connecter avec Apple » | Ne donne **aucun** accès au calendrier | Ne pas confondre login et calendrier |
+| Android                     | Le « Calendar Provider » du téléphone expose les calendriers des comptes (dont **Google**)                                                                              | `expo-calendar` lit les calendriers Google **sans OAuth** sur Android                                     |
+| « Se connecter avec Apple » | Ne donne **aucun** accès au calendrier                                                                                                                                  | Ne pas confondre login et calendrier                                                                      |
 
 > Conclusion : on n'a pas « un connecteur Apple ». On a **quatre sources** derrière une même interface.
 
 ## 2. Les 4 sources
 
-| Source | Où ça tourne | Lecture | Écriture | Temps réel | Phase |
-|--------|--------------|---------|----------|------------|-------|
-| **Calendriers de l'appareil** (EventKit iOS / Calendar Provider Android) via `expo-calendar` | **Client mobile uniquement** | ✅ | ✅ | Relecture au premier plan | **V1** |
-| **Google Calendar** (OAuth, API) | **Serveur** (Edge Functions) | ✅ | ✅ | ✅ via notifications push Google | **V1 lecture / V2 écriture** |
-| **iCloud via CalDAV** (Apple ID + mot de passe d'app) | Serveur | ✅ | ✅ | Sondage (cron) | V2 (optionnel) |
-| **Lien ICS** (calendrier partagé en lecture seule) | Serveur | ✅ | ❌ | Sondage (15–60 min) | V2 |
+| Source                                                                                       | Où ça tourne                 | Lecture | Écriture | Temps réel                       | Phase                        |
+| -------------------------------------------------------------------------------------------- | ---------------------------- | ------- | -------- | -------------------------------- | ---------------------------- |
+| **Calendriers de l'appareil** (EventKit iOS / Calendar Provider Android) via `expo-calendar` | **Client mobile uniquement** | ✅      | ✅       | Relecture au premier plan        | **V1**                       |
+| **Google Calendar** (OAuth, API)                                                             | **Serveur** (Edge Functions) | ✅      | ✅       | ✅ via notifications push Google | **V1 lecture / V2 écriture** |
+| **iCloud via CalDAV** (Apple ID + mot de passe d'app)                                        | Serveur                      | ✅      | ✅       | Sondage (cron)                   | V2 (optionnel)               |
+| **Lien ICS** (calendrier partagé en lecture seule)                                           | Serveur                      | ✅      | ❌       | Sondage (15–60 min)              | V2                           |
 
 Ordre conseillé : **appareil d'abord** (peu coûteux, couvre Apple sur iPhone **et** Google sur Android), puis **Google serveur** (couvre le web et la cohérence entre appareils), puis le reste.
 
@@ -31,13 +31,18 @@ Interface côté clients :
 
 ```ts
 type CalendarEvent = {
-  id: string;                  // id interne (serveur) ou `device:<id>`
-  source: 'google' | 'device' | 'caldav' | 'ics';
-  calendarId: string; calendarName: string; color?: string;
-  title: string; startsAt: string; endsAt: string; allDay: boolean;
-  status: 'confirmed' | 'tentative' | 'cancelled';
-  responseStatus?: 'accepted' | 'declined' | 'tentative' | 'needsAction';
-  readOnly: boolean;           // true pour ICS, calendriers abonnés, événements d'autrui
+  id: string; // id interne (serveur) ou `device:<id>`
+  source: "google" | "device" | "caldav" | "ics";
+  calendarId: string;
+  calendarName: string;
+  color?: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  allDay: boolean;
+  status: "confirmed" | "tentative" | "cancelled";
+  responseStatus?: "accepted" | "declined" | "tentative" | "needsAction";
+  readOnly: boolean; // true pour ICS, calendriers abonnés, événements d'autrui
 };
 ```
 
@@ -54,16 +59,16 @@ events = serveur(calendar_events dans la plage) ∪ appareil(getEventsAsync dans
 
 ## 4. Source A — Calendriers de l'appareil (`expo-calendar`)
 
-| Sujet | Décision |
-|-------|----------|
-| Package | `expo-calendar` (iOS EventKit, Android Calendar Provider) |
-| Permissions | À demander **au moment où l'utilisateur active l'overlay**, avec un écran d'explication avant la boîte système. iOS 17+ distingue **accès complet** et **écriture seule** : l'overlay a besoin de l'accès **complet** (lecture). Ajouter les textes d'usage (`NSCalendarsFullAccessUsageDescription` etc.) via la config du plugin |
-| Lecture | `getCalendarsAsync` → liste (nom, couleur, compte source, modifiable ?) ; `getEventsAsync(calendarIds, start, end)` pour la plage visible |
-| Écriture | `createEventAsync` / `updateEventAsync` / `deleteEventAsync` dans **un calendrier dédié** « Planner » (créé par l'app si possible) |
-| Lien tâche ↔ événement | Table **locale** (MMKV) `taskId → deviceEventId` (les ids d'événements sont propres à l'appareil, ne pas les envoyer au serveur) |
-| Rafraîchissement | À l'ouverture de la timebox, au retour au premier plan, et après chaque écriture. Ne pas compter sur des notifications de changement du système |
-| Réglages utilisateur | Liste des calendriers avec interrupteur « Afficher » ; choix du calendrier d'écriture ; « Écrire mes tâches timeboxées dans le calendrier » (off par défaut) |
-| Limites | Mobile uniquement ; pas de synchronisation entre appareils **par notre app** (c'est iCloud/Google qui synchronisent leurs calendriers) |
+| Sujet                  | Décision                                                                                                                                                                                                                                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package                | `expo-calendar` (iOS EventKit, Android Calendar Provider)                                                                                                                                                                                                                                                                          |
+| Permissions            | À demander **au moment où l'utilisateur active l'overlay**, avec un écran d'explication avant la boîte système. iOS 17+ distingue **accès complet** et **écriture seule** : l'overlay a besoin de l'accès **complet** (lecture). Ajouter les textes d'usage (`NSCalendarsFullAccessUsageDescription` etc.) via la config du plugin |
+| Lecture                | `getCalendarsAsync` → liste (nom, couleur, compte source, modifiable ?) ; `getEventsAsync(calendarIds, start, end)` pour la plage visible                                                                                                                                                                                          |
+| Écriture               | `createEventAsync` / `updateEventAsync` / `deleteEventAsync` dans **un calendrier dédié** « Planner » (créé par l'app si possible)                                                                                                                                                                                                 |
+| Lien tâche ↔ événement | Table **locale** (MMKV) `taskId → deviceEventId` (les ids d'événements sont propres à l'appareil, ne pas les envoyer au serveur)                                                                                                                                                                                                   |
+| Rafraîchissement       | À l'ouverture de la timebox, au retour au premier plan, et après chaque écriture. Ne pas compter sur des notifications de changement du système                                                                                                                                                                                    |
+| Réglages utilisateur   | Liste des calendriers avec interrupteur « Afficher » ; choix du calendrier d'écriture ; « Écrire mes tâches timeboxées dans le calendrier » (off par défaut)                                                                                                                                                                       |
+| Limites                | Mobile uniquement ; pas de synchronisation entre appareils **par notre app** (c'est iCloud/Google qui synchronisent leurs calendriers)                                                                                                                                                                                             |
 
 Résultat : **un utilisateur iPhone voit ses calendriers iCloud et Google dans la timebox sans aucun serveur.**
 
@@ -88,19 +93,19 @@ Google ─► Edge Function google-oauth-callback
 ```
 
 - Mobile : ouvrir l'URL `google-oauth-start` dans un navigateur système (`expo-web-browser` / `expo-auth-session`), **jamais** dans une WebView (Google refuse l'OAuth en WebView embarquée).
-- **Scopes minimaux** (principe de moindre privilège) : lecture de la liste des calendriers + lecture/écriture des événements. Éviter le scope « calendar » complet si on peut s'en passer ; pour créer un calendrier secondaire « Planner », vérifier si le scope limité aux calendriers créés par l'app suffit. *À vérifier dans la doc Google Calendar (liste des scopes).*
+- **Scopes minimaux** (principe de moindre privilège) : lecture de la liste des calendriers + lecture/écriture des événements. Éviter le scope « calendar » complet si on peut s'en passer ; pour créer un calendrier secondaire « Planner », vérifier si le scope limité aux calendriers créés par l'app suffit. _À vérifier dans la doc Google Calendar (liste des scopes)._
 - Stockage : JSON `{ access_token, refresh_token, expires_at, scopes }` dans **Supabase Vault** ; `calendar_secrets` ne contient que l'id du secret. Table sans policy client.
 - Déconnexion : arrêter les canaux (`channels.stop`), **révoquer** le token chez Google, supprimer `calendar_events`, secrets Vault et lignes liées.
 
 ### 5.2 Pièges de la configuration Google Cloud
 
-| Point | Détail |
-|-------|--------|
-| Écran de consentement | Type **Externe** (public) |
-| Statut « Testing » | **Les refresh tokens expirent au bout de 7 jours** et le nombre d'utilisateurs de test est plafonné → inutilisable en production. Passer en **« In production »** |
-| Vérification | Les scopes Calendar sont **sensibles** : Google demande la **vérification de l'application** (page de confidentialité, domaine vérifié, vidéo de démonstration) avant l'ouverture au public. Prévoir **plusieurs semaines** |
-| Clés | Un client OAuth « Web » pour le flux serveur (le secret reste dans les secrets des Edge Functions) |
-| Quotas | Surveiller les quotas de l'API Calendar dans la console ; l'incrémental + les notifications push les économisent |
+| Point                 | Détail                                                                                                                                                                                                                      |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Écran de consentement | Type **Externe** (public)                                                                                                                                                                                                   |
+| Statut « Testing »    | **Les refresh tokens expirent au bout de 7 jours** et le nombre d'utilisateurs de test est plafonné → inutilisable en production. Passer en **« In production »**                                                           |
+| Vérification          | Les scopes Calendar sont **sensibles** : Google demande la **vérification de l'application** (page de confidentialité, domaine vérifié, vidéo de démonstration) avant l'ouverture au public. Prévoir **plusieurs semaines** |
+| Clés                  | Un client OAuth « Web » pour le flux serveur (le secret reste dans les secrets des Edge Functions)                                                                                                                          |
+| Quotas                | Surveiller les quotas de l'API Calendar dans la console ; l'incrémental + les notifications push les économisent                                                                                                            |
 
 ### 5.3 Synchronisation incrémentale
 
@@ -139,10 +144,10 @@ Pour chaque calendrier visible :
 
 ## 6. Source C — iCloud (Apple) pour le web et le multi-appareil (V2, optionnel)
 
-| Option | Fonctionnement | Avantages | Inconvénients |
-|--------|----------------|-----------|---------------|
-| **CalDAV iCloud** | L'utilisateur crée un **mot de passe d'app** (Apple ID avec double authentification) et le saisit ; une Edge Function interroge `caldav.icloud.com` (lib `tsdav` ou équivalent ; vérifier la compatibilité Deno) | Lecture + écriture, fonctionne sur web | Parcours pénible, mot de passe d'app à stocker (Vault), pas de push → sondage, protocole capricieux |
-| **Lien ICS (webcal)** | L'utilisateur partage un calendrier iCloud en **public** et colle le lien ; l'Edge Function le télécharge périodiquement et le parse (ex. `ical.js`) | Très simple, aucun mot de passe | **Lecture seule**, le calendrier doit être public (lien secret mais non protégé), rafraîchissement lent |
+| Option                | Fonctionnement                                                                                                                                                                                                   | Avantages                              | Inconvénients                                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **CalDAV iCloud**     | L'utilisateur crée un **mot de passe d'app** (Apple ID avec double authentification) et le saisit ; une Edge Function interroge `caldav.icloud.com` (lib `tsdav` ou équivalent ; vérifier la compatibilité Deno) | Lecture + écriture, fonctionne sur web | Parcours pénible, mot de passe d'app à stocker (Vault), pas de push → sondage, protocole capricieux     |
+| **Lien ICS (webcal)** | L'utilisateur partage un calendrier iCloud en **public** et colle le lien ; l'Edge Function le télécharge périodiquement et le parse (ex. `ical.js`)                                                             | Très simple, aucun mot de passe        | **Lecture seule**, le calendrier doit être public (lien secret mais non protégé), rafraîchissement lent |
 
 Recommandation : **ICS d'abord** pour le web (simple), CalDAV seulement si des utilisateurs le demandent. Expliquer clairement dans l'UI que **sur iPhone, la voie normale est l'accès local** (source A).
 
@@ -156,17 +161,17 @@ Recommandation : **ICS d'abord** pour le web (simple), CalDAV seulement si des u
 
 ## 8. Plan de livraison
 
-| Étape | Livrable |
-|-------|----------|
-| C0 | Interface `CalendarEvent` + fusion dans la timebox + réglages d'affichage (avec des données factices) |
-| **C1** | **Calendriers de l'appareil** (lecture) : iOS (Apple + comptes Google ajoutés au téléphone) et Android |
-| C2 | Écriture vers l'appareil (calendrier « Planner ») |
-| **C3** | **Google serveur** : OAuth séparé, Vault, synchro incrémentale, overlay sur web et mobile |
-| C4 | Notifications push Google + renouvellement des canaux |
-| C5 | Écriture Google (outbox, `extendedProperties`, anti-boucle) |
-| C6 | Convertir événement → tâche |
-| C7 | ICS puis CalDAV (si demandé) |
-| — | **En parallèle dès C3** : dossier de vérification OAuth Google (page de confidentialité, domaine, vidéo) — c'est le chemin critique du lancement public |
+| Étape  | Livrable                                                                                                                                                |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C0     | Interface `CalendarEvent` + fusion dans la timebox + réglages d'affichage (avec des données factices)                                                   |
+| **C1** | **Calendriers de l'appareil** (lecture) : iOS (Apple + comptes Google ajoutés au téléphone) et Android                                                  |
+| C2     | Écriture vers l'appareil (calendrier « Planner »)                                                                                                       |
+| **C3** | **Google serveur** : OAuth séparé, Vault, synchro incrémentale, overlay sur web et mobile                                                               |
+| C4     | Notifications push Google + renouvellement des canaux                                                                                                   |
+| C5     | Écriture Google (outbox, `extendedProperties`, anti-boucle)                                                                                             |
+| C6     | Convertir événement → tâche                                                                                                                             |
+| C7     | ICS puis CalDAV (si demandé)                                                                                                                            |
+| —      | **En parallèle dès C3** : dossier de vérification OAuth Google (page de confidentialité, domaine, vidéo) — c'est le chemin critique du lancement public |
 
 ## 9. Tests
 

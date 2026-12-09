@@ -6,17 +6,11 @@ export type TaskUpdate = Database["public"]["Tables"]["tasks"]["Update"];
 export type ListRow = Database["public"]["Tables"]["lists"]["Row"];
 export type LabelRow = Database["public"]["Tables"]["labels"]["Row"];
 export type SubtaskRow = Database["public"]["Tables"]["subtasks"]["Row"];
-export type UserSettingsRow = Database["public"]["Tables"]["user_settings"]["Row"];
+export type UserSettingsRow =
+  Database["public"]["Tables"]["user_settings"]["Row"];
 
 export type Tone =
-  | "teal"
-  | "blue"
-  | "purple"
-  | "amber"
-  | "lime"
-  | "pink"
-  | "orange"
-  | "gray";
+  "teal" | "blue" | "purple" | "amber" | "lime" | "pink" | "orange" | "gray";
 
 export type Priority = "high" | "medium" | "low";
 

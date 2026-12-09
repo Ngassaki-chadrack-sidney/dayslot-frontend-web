@@ -97,9 +97,7 @@ export function DayColumn({
       }}
       className={cn(
         "relative flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border bg-card/55 transition-[border-color,box-shadow,background-color]",
-        isToday
-          ? "border-primary/25 bg-primary/[0.035]"
-          : "border-border/65",
+        isToday ? "border-primary/25 bg-primary/[0.035]" : "border-border/65",
         selected && "ring-2 ring-primary/20",
         isOver && "border-primary/60 ring-2 ring-primary/40",
         className,
@@ -147,7 +145,9 @@ export function DayColumn({
             {pending.length === 0
               ? "Journée libre"
               : `${pending.length} tâche${pending.length > 1 ? "s" : ""}${
-                  completed.length > 0 ? ` · ${completed.length} faite${completed.length > 1 ? "s" : ""}` : ""
+                  completed.length > 0
+                    ? ` · ${completed.length} faite${completed.length > 1 ? "s" : ""}`
+                    : ""
                 }`}
           </span>
           <span className="tabular-nums">

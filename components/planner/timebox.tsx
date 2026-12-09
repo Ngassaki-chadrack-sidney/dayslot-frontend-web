@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-} from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -74,8 +69,7 @@ export function Timebox({
       id: task.id,
       title: task.title,
       start: timeToMinutes(task.scheduledStart as string),
-      duration:
-        task.durationMinutes ?? task.estimatedMinutes ?? 30,
+      duration: task.durationMinutes ?? task.estimatedMinutes ?? 30,
       tone: task.label?.tone ?? ("gray" as const),
       completed: task.completed,
     })),
@@ -84,7 +78,10 @@ export function Timebox({
       id: event.id,
       title: event.title,
       start: timeToMinutes(event.start),
-      duration: Math.max(15, timeToMinutes(event.end) - timeToMinutes(event.start)),
+      duration: Math.max(
+        15,
+        timeToMinutes(event.end) - timeToMinutes(event.start),
+      ),
       calendar: event.calendar,
     })),
   ]
@@ -112,7 +109,7 @@ export function Timebox({
 
     const rect = event.currentTarget.getBoundingClientRect();
     const offset = event.clientY - rect.top;
-    const snapped = Math.round((offset / PIXELS_PER_HOUR) * 60 / 15) * 15;
+    const snapped = Math.round(((offset / PIXELS_PER_HOUR) * 60) / 15) * 15;
     const minutes = Math.min(
       Math.max(TIMEBOX_START * 60 + snapped, TIMEBOX_START * 60),
       TIMEBOX_END * 60 - 15,
@@ -320,7 +317,9 @@ export function Timebox({
                   title="Placer au prochain créneau libre"
                   className="group flex items-center gap-2 rounded-lg border border-border/60 bg-card px-2 py-1.5 text-left text-[12px] transition-colors hover:border-primary/30 hover:bg-primary/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span className={cn("size-1.5 shrink-0 rounded-full", tone.dot)} />
+                  <span
+                    className={cn("size-1.5 shrink-0 rounded-full", tone.dot)}
+                  />
                   <span className="min-w-0 flex-1 truncate">{task.title}</span>
                   {task.estimatedMinutes && (
                     <span className="text-[10px] tabular-nums text-muted-foreground">

@@ -90,9 +90,7 @@ export function PlannerShell({
   const dumpCount = brainDumpId
     ? tasks.filter(
         (task) =>
-          task.listId === brainDumpId &&
-          !task.completed &&
-          !task.scheduledDate,
+          task.listId === brainDumpId && !task.completed && !task.scheduledDate,
       ).length
     : 0;
 
@@ -102,8 +100,7 @@ export function PlannerShell({
       return;
     }
 
-    const duration =
-      task.durationMinutes ?? task.estimatedMinutes ?? 30;
+    const duration = task.durationMinutes ?? task.estimatedMinutes ?? 30;
     const busy = tasks
       .filter(
         (item) =>
@@ -116,8 +113,7 @@ export function PlannerShell({
         const start = timeToMinutes(item.scheduledStart as string);
         return {
           start,
-          end:
-            start + (item.durationMinutes ?? item.estimatedMinutes ?? 30),
+          end: start + (item.durationMinutes ?? item.estimatedMinutes ?? 30),
         };
       })
       .sort((a, b) => a.start - b.start);
@@ -345,9 +341,7 @@ export function PlannerShell({
                   key={date}
                   date={date}
                   today={today}
-                  tasks={tasks.filter(
-                    (task) => task.scheduledDate === date,
-                  )}
+                  tasks={tasks.filter((task) => task.scheduledDate === date)}
                   selected={selectedDate === date}
                   onSelect={setSelectedDate}
                   onToggle={toggleTask}
@@ -452,7 +446,7 @@ function PlannerLoading() {
       aria-label="Chargement du planning"
     >
       <span className="size-3.5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary motion-reduce:animate-none" />
-      Chargement du planning…
+      Chargement du planningï¿½
     </div>
   );
 }

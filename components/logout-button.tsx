@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
+import { toast } from "sonner";
 
 export function LogoutButton() {
   const router = useRouter();
@@ -15,6 +16,7 @@ export function LogoutButton() {
     setIsLoading(true);
     const supabase = createClient();
     await supabase.auth.signOut();
+    toast.success("Déconnexion réussie !");
     router.push("/auth/login");
     router.refresh();
   };

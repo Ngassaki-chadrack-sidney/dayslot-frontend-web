@@ -4,18 +4,18 @@
 
 ## 1. Conventions
 
-| Sujet | Règle |
-|-------|-------|
-| Utilisateurs | `auth.users` (géré par Supabase). Tout est rattaché via `user_id uuid references auth.users` |
-| Identifiants | `uuid` (défaut `gen_random_uuid()`), **générables côté client** pour créer hors-ligne |
-| Dates « jour » | `date` (jour calendaire de l'utilisateur, sans fuseau) |
-| Heures de timebox | `timestamptz` (UTC) + `profiles.timezone` (IANA) |
-| Ordre des cartes | `position text` **COLLATE "C"** (indexation fractionnaire calculée **côté client** avec `fractional-indexing`) |
-| Suppression | Soft delete (`deleted_at`) sur les tables synchronisées |
-| Concurrence | `version int` + `updated_at`, tous deux gérés par trigger |
-| Intégrité | **Clés étrangères composites `(id, user_id)`** : une tâche ne peut pas pointer vers la liste d'un autre utilisateur |
-| Sécurité | **RLS activée sur toutes les tables du schéma `public`**, policies explicites |
-| Perf RLS | Écrire `(select auth.uid())` (et non `auth.uid()`) dans les policies pour que Postgres évalue une seule fois |
+| Sujet             | Règle                                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Utilisateurs      | `auth.users` (géré par Supabase). Tout est rattaché via `user_id uuid references auth.users`                        |
+| Identifiants      | `uuid` (défaut `gen_random_uuid()`), **générables côté client** pour créer hors-ligne                               |
+| Dates « jour »    | `date` (jour calendaire de l'utilisateur, sans fuseau)                                                              |
+| Heures de timebox | `timestamptz` (UTC) + `profiles.timezone` (IANA)                                                                    |
+| Ordre des cartes  | `position text` **COLLATE "C"** (indexation fractionnaire calculée **côté client** avec `fractional-indexing`)      |
+| Suppression       | Soft delete (`deleted_at`) sur les tables synchronisées                                                             |
+| Concurrence       | `version int` + `updated_at`, tous deux gérés par trigger                                                           |
+| Intégrité         | **Clés étrangères composites `(id, user_id)`** : une tâche ne peut pas pointer vers la liste d'un autre utilisateur |
+| Sécurité          | **RLS activée sur toutes les tables du schéma `public`**, policies explicites                                       |
+| Perf RLS          | Écrire `(select auth.uid())` (et non `auth.uid()`) dans les policies pour que Postgres évalue une seule fois        |
 
 ## 2. Base : profils et réglages
 
@@ -73,6 +73,7 @@ begin
   return new;
 end $$;
 ```
+
 > Pour les tables **sans** colonne `version` (profiles, user_settings), créer `touch_updated_at()` qui ne met à jour que `updated_at`.
 
 ### Trigger de création d'utilisateur
@@ -177,15 +178,16 @@ create index tasks_completed on public.tasks(user_id, completed_at) where comple
 create unique index tasks_recurrence_unique on public.tasks(recurrence_rule_id, recurrence_instance_date) where recurrence_rule_id is not null and deleted_at is null;
 create index tasks_title_trgm on public.tasks using gin (title gin_trgm_ops);
 ```
+
 > `on delete set null (colonne)` exige PostgreSQL 15+ (Supabase l'a). Si ta version ne l'accepte pas, retirer la liste de colonnes et gérer via trigger.
 
 **Règle de localisation d'une tâche** (une tâche est à un seul endroit à l'écran) :
 
-| Cas | `list_id` | `scheduled_date` | `scheduled_start` |
-|-----|-----------|------------------|-------------------|
-| Dans une liste / Brain dump | renseigné | `null` | `null` |
-| Sur un jour du Kanban | `null` (liste d'origine gardée dans `origin_list_id`) | renseigné | `null` |
-| Timeboxée | idem | renseigné | renseigné |
+| Cas                         | `list_id`                                             | `scheduled_date` | `scheduled_start` |
+| --------------------------- | ----------------------------------------------------- | ---------------- | ----------------- |
+| Dans une liste / Brain dump | renseigné                                             | `null`           | `null`            |
+| Sur un jour du Kanban       | `null` (liste d'origine gardée dans `origin_list_id`) | renseigné        | `null`            |
+| Timeboxée                   | idem                                                  | renseigné        | renseigné         |
 
 Timebox → Kanban : `scheduled_start := null` seulement.
 
@@ -426,16 +428,16 @@ end $$;
 
 À écrire sur le même modèle :
 
-| Fonction | Rôle |
-|----------|------|
-| `instantiate_template(p_template_id, p_date, p_start, p_position)` | Crée la tâche + sous-tâches depuis un template (cible d'un drop) |
-| `update_incomplete_recurrences(p_task_id)` | « Mettre à jour toutes les incomplètes » : recopie les champs de la tâche sur les instances non terminées de la série |
-| `stop_recurrence(p_rule_id)` / `delete_recurrence(p_rule_id)` | « Stop repeating » / « Delete all instances » |
-| `bulk_update_tasks(p_ids uuid[], p_patch jsonb)` | Actions groupées (max 200) |
-| `apply_rollover(p_user_id uuid, p_local_date date, p_moves jsonb)` | `security definer`, **réservée à service_role** : applique les déplacements calculés par l'Edge Function et met `last_rollover_date` — atomique et idempotent |
-| `users_due_for_rollover()` | `security definer`, service_role : utilisateurs dont `(now() at time zone timezone)::date <> last_rollover_date` et `rollover_enabled` |
-| `analytics_time_by_label(p_from, p_to)` / `analytics_est_vs_actual(...)` / `analytics_braindump_age()` | Agrégats pour l'écran Analytics |
-| `search_tasks(p_q text)` | Recherche (titre, notes, sous-tâches) avec `pg_trgm` |
+| Fonction                                                                                               | Rôle                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `instantiate_template(p_template_id, p_date, p_start, p_position)`                                     | Crée la tâche + sous-tâches depuis un template (cible d'un drop)                                                                                              |
+| `update_incomplete_recurrences(p_task_id)`                                                             | « Mettre à jour toutes les incomplètes » : recopie les champs de la tâche sur les instances non terminées de la série                                         |
+| `stop_recurrence(p_rule_id)` / `delete_recurrence(p_rule_id)`                                          | « Stop repeating » / « Delete all instances »                                                                                                                 |
+| `bulk_update_tasks(p_ids uuid[], p_patch jsonb)`                                                       | Actions groupées (max 200)                                                                                                                                    |
+| `apply_rollover(p_user_id uuid, p_local_date date, p_moves jsonb)`                                     | `security definer`, **réservée à service_role** : applique les déplacements calculés par l'Edge Function et met `last_rollover_date` — atomique et idempotent |
+| `users_due_for_rollover()`                                                                             | `security definer`, service_role : utilisateurs dont `(now() at time zone timezone)::date <> last_rollover_date` et `rollover_enabled`                        |
+| `analytics_time_by_label(p_from, p_to)` / `analytics_est_vs_actual(...)` / `analytics_braindump_age()` | Agrégats pour l'écran Analytics                                                                                                                               |
+| `search_tasks(p_q text)`                                                                               | Recherche (titre, notes, sous-tâches) avec `pg_trgm`                                                                                                          |
 
 **Pourquoi le rollover passe par une Edge Function** : les nouvelles positions (« en haut/en bas ») se calculent avec la lib `fractional-indexing` (TypeScript) ; les recalculer en SQL dupliquerait l'algorithme. L'Edge Function calcule, la fonction SQL applique en une transaction.
 
@@ -460,6 +462,7 @@ create policy "attachments: owner delete" on storage.objects for delete to authe
 alter publication supabase_realtime add table
   public.tasks, public.lists, public.labels, public.subtasks, public.time_entries, public.calendar_events;
 ```
+
 Téléchargement : **URLs signées courtes** (`createSignedUrl`), jamais de bucket public.
 
 ## 9. Tests (pgTAP) — obligatoires
@@ -485,4 +488,5 @@ rollback;
 ```bash
 supabase gen types typescript --local > packages/supabase/src/database.types.ts
 ```
+
 Tout le code client utilise ces types (`createClient<Database>()`). Régénérer à chaque migration (CI : échec si le fichier n'est pas à jour).

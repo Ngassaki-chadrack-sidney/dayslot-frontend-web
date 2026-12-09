@@ -15,16 +15,16 @@
 
 ## 2. Stack
 
-| Besoin | Outil | Quand |
-|--------|-------|-------|
-| Hover, focus, états simples | **Tailwind** (`transition`, `duration-*`, `ease-*`) | Boutons, cartes, liens, puces |
-| Ouverture/fermeture des composants shadcn/ui (Dialog, Sheet, Popover, Dropdown, Tooltip…) | **`tw-animate-css`** (déjà utilisé par le template shadcn/ui + Tailwind v4) via les attributs `data-[state=open]` | Déjà fourni — ne pas le réinventer |
-| Présence (élément qui entre/sort du DOM), layout, ressorts, gestes simples | **Motion** (paquet `motion`, import `motion/react`) | Cartes de tâche, rituels, onglets, focus mode |
-| Drag & drop | **@dnd-kit** (ses propres transforms) | Voir §6 : ne pas mélanger avec le `layout` de Motion |
-| Graphiques | **Recharts** (animation d'entrée intégrée) | Analytics |
-| Toasts | **Sonner** (animations intégrées) | Retour utilisateur |
-| Transitions de page | Optionnel : **View Transitions API** | Seulement si le besoin apparaît ; vérifier le support Next.js de ta version |
-| Illustrations animées | Optionnel : Lottie | Non au MVP |
+| Besoin                                                                                    | Outil                                                                                                             | Quand                                                                       |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Hover, focus, états simples                                                               | **Tailwind** (`transition`, `duration-*`, `ease-*`)                                                               | Boutons, cartes, liens, puces                                               |
+| Ouverture/fermeture des composants shadcn/ui (Dialog, Sheet, Popover, Dropdown, Tooltip…) | **`tw-animate-css`** (déjà utilisé par le template shadcn/ui + Tailwind v4) via les attributs `data-[state=open]` | Déjà fourni — ne pas le réinventer                                          |
+| Présence (élément qui entre/sort du DOM), layout, ressorts, gestes simples                | **Motion** (paquet `motion`, import `motion/react`)                                                               | Cartes de tâche, rituels, onglets, focus mode                               |
+| Drag & drop                                                                               | **@dnd-kit** (ses propres transforms)                                                                             | Voir §6 : ne pas mélanger avec le `layout` de Motion                        |
+| Graphiques                                                                                | **Recharts** (animation d'entrée intégrée)                                                                        | Analytics                                                                   |
+| Toasts                                                                                    | **Sonner** (animations intégrées)                                                                                 | Retour utilisateur                                                          |
+| Transitions de page                                                                       | Optionnel : **View Transitions API**                                                                              | Seulement si le besoin apparaît ; vérifier le support Next.js de ta version |
+| Illustrations animées                                                                     | Optionnel : Lottie                                                                                                | Non au MVP                                                                  |
 
 Installation :
 
@@ -50,6 +50,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
 }
 // puis dans les composants : import * as m from "motion/react-m";  <m.div … />
 ```
+
 > `domAnimation` couvre animations, variants, exit et gestes simples ; `domMax` ajoute le **layout** et le drag Motion. Si tu utilises `layout`/`layoutId`, charge `domMax` (ou une fonctionnalité dédiée) — vérifie dans la doc de Motion.
 
 ## 3. Tokens (CSS + TypeScript)
@@ -65,12 +66,14 @@ Mêmes valeurs que le mobile. En CSS (`globals.css`) :
   --motion-ritual: 450ms;
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-enter:    cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-exit:     cubic-bezier(0.4, 0, 1, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -87,79 +90,80 @@ En TypeScript (importé depuis `packages/design-tokens`) : `duration`, `easing`,
 import { duration, easing, spring } from "@planner/design-tokens";
 
 export const t = {
-  fast:  { duration: duration.fast / 1000,  ease: easing.standard },
-  base:  { duration: duration.base / 1000,  ease: easing.enter },
-  exit:  { duration: duration.fast / 1000,  ease: easing.exit },
-  snappy:{ type: "spring", ...spring.snappy },
-  soft:  { type: "spring", ...spring.soft },
+  fast: { duration: duration.fast / 1000, ease: easing.standard },
+  base: { duration: duration.base / 1000, ease: easing.enter },
+  exit: { duration: duration.fast / 1000, ease: easing.exit },
+  snappy: { type: "spring", ...spring.snappy },
+  soft: { type: "spring", ...spring.soft },
 } as const;
 ```
+
 (Motion attend des secondes pour `duration` ; les ressorts ont les mêmes paramètres `stiffness/damping/mass`. La sensation peut différer légèrement du mobile : ajuste à l'œil.)
 
 ## 4. Catalogue des animations
 
 ### 4.1 Tâches
 
-| Interaction | Animation | Outil | Durée / ressort |
-|-------------|-----------|-------|-----------------|
-| **Cocher** | Case : remplissage + trait du ✓ qui se dessine → titre barré (ligne qui s'étend) → carte à `dim.completed` → (si « terminées en bas ») déplacement | CSS + Motion `layout` | `fast` + `base` ; `spring.soft` |
-| Décocher | Inverse | CSS | `fast` |
-| **Ajouter** | Entrée : fondu + glissement vertical `distance.shift` ; voisines se décalent | Motion `AnimatePresence` + `layout` | `base` ; `spring.soft` |
-| **Supprimer** | Sortie : fondu + repli de hauteur ; toast « Annuler » | `AnimatePresence` | `base`, `ease-exit` |
-| Hover carte | Fond `bg.sunken`, légère élévation (**uniquement** `@media (hover: hover)`) | Tailwind | `fast` |
-| Appui | `scale(0.98)` | Tailwind `active:` | `instant` |
-| Ouvrir la modale de tâche | Fondu + léger zoom du `Dialog` ; fond assombri | `tw-animate-css` (shadcn) | `base` |
-| Menu contextuel / popover | Fondu + `scale(0.96→1)` depuis le point d'ancrage | shadcn | `fast` |
-| Sous-tâche cochée | Même séquence, plus discrète | CSS | `fast` |
-| Compteur `x/y` | Fondu croisé du chiffre | `AnimatePresence mode="popLayout"` | `fast` |
+| Interaction               | Animation                                                                                                                                          | Outil                               | Durée / ressort                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------- |
+| **Cocher**                | Case : remplissage + trait du ✓ qui se dessine → titre barré (ligne qui s'étend) → carte à `dim.completed` → (si « terminées en bas ») déplacement | CSS + Motion `layout`               | `fast` + `base` ; `spring.soft` |
+| Décocher                  | Inverse                                                                                                                                            | CSS                                 | `fast`                          |
+| **Ajouter**               | Entrée : fondu + glissement vertical `distance.shift` ; voisines se décalent                                                                       | Motion `AnimatePresence` + `layout` | `base` ; `spring.soft`          |
+| **Supprimer**             | Sortie : fondu + repli de hauteur ; toast « Annuler »                                                                                              | `AnimatePresence`                   | `base`, `ease-exit`             |
+| Hover carte               | Fond `bg.sunken`, légère élévation (**uniquement** `@media (hover: hover)`)                                                                        | Tailwind                            | `fast`                          |
+| Appui                     | `scale(0.98)`                                                                                                                                      | Tailwind `active:`                  | `instant`                       |
+| Ouvrir la modale de tâche | Fondu + léger zoom du `Dialog` ; fond assombri                                                                                                     | `tw-animate-css` (shadcn)           | `base`                          |
+| Menu contextuel / popover | Fondu + `scale(0.96→1)` depuis le point d'ancrage                                                                                                  | shadcn                              | `fast`                          |
+| Sous-tâche cochée         | Même séquence, plus discrète                                                                                                                       | CSS                                 | `fast`                          |
+| Compteur `x/y`            | Fondu croisé du chiffre                                                                                                                            | `AnimatePresence mode="popLayout"`  | `fast`                          |
 
 ### 4.2 Drag & drop (voir §6)
 
-| Moment | Animation |
-|--------|-----------|
-| Début du drag | La carte dans le **`DragOverlay`** : `scale.lift`, ombre, `dim.dragging` ; curseur `grabbing` |
-| Ancienne place | Fantôme à `dim.placeholder` |
-| Pendant | L'overlay colle au curseur **sans ressort** ; les autres cartes se décalent via les transitions de dnd-kit (`transition: { duration: 200, easing: 'ease-out' }`) |
-| Survol zone | Fond `accent/10` + **ligne d'insertion** `accent` 2 px |
-| **Drop** | Animation de dépôt de `DragOverlay` (`dropAnimation`) vers la position finale ; durée `base` |
-| Refus / erreur | Retour à l'origine + petite secousse horizontale (±4 px, 2 oscillations) + toast d'erreur |
-| Annuler | La carte revient (`spring.soft`) |
-| Auto-scroll horizontal (changement de jour) | Défilement progressif près du bord ; pas d'effet décoratif |
+| Moment                                      | Animation                                                                                                                                                        |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Début du drag                               | La carte dans le **`DragOverlay`** : `scale.lift`, ombre, `dim.dragging` ; curseur `grabbing`                                                                    |
+| Ancienne place                              | Fantôme à `dim.placeholder`                                                                                                                                      |
+| Pendant                                     | L'overlay colle au curseur **sans ressort** ; les autres cartes se décalent via les transitions de dnd-kit (`transition: { duration: 200, easing: 'ease-out' }`) |
+| Survol zone                                 | Fond `accent/10` + **ligne d'insertion** `accent` 2 px                                                                                                           |
+| **Drop**                                    | Animation de dépôt de `DragOverlay` (`dropAnimation`) vers la position finale ; durée `base`                                                                     |
+| Refus / erreur                              | Retour à l'origine + petite secousse horizontale (±4 px, 2 oscillations) + toast d'erreur                                                                        |
+| Annuler                                     | La carte revient (`spring.soft`)                                                                                                                                 |
+| Auto-scroll horizontal (changement de jour) | Défilement progressif près du bord ; pas d'effet décoratif                                                                                                       |
 
 ### 4.3 Timebox
 
-| Interaction | Animation |
-|-------------|-----------|
-| Dépôt sur la grille | Le bloc **s'aimante** au pas (`snap_minutes`) avec `spring.snappy` |
-| Bloc fantôme | Hauteur ∝ durée, bord pointillé `accent` pendant le survol |
-| Redimensionnement | Suit le pointeur ; aimantation au pas ; pas d'animation sur la hauteur **pendant** le geste |
-| Ligne « maintenant » | Avance par translation toutes les minutes (`transition: transform 1s linear`) |
-| Retour Kanban | Le bloc se replie en carte |
-| Survol d'un événement externe | Légère atténuation (`dim.completed`) |
+| Interaction                   | Animation                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------- |
+| Dépôt sur la grille           | Le bloc **s'aimante** au pas (`snap_minutes`) avec `spring.snappy`                          |
+| Bloc fantôme                  | Hauteur ∝ durée, bord pointillé `accent` pendant le survol                                  |
+| Redimensionnement             | Suit le pointeur ; aimantation au pas ; pas d'animation sur la hauteur **pendant** le geste |
+| Ligne « maintenant »          | Avance par translation toutes les minutes (`transition: transform 1s linear`)               |
+| Retour Kanban                 | Le bloc se replie en carte                                                                  |
+| Survol d'un événement externe | Légère atténuation (`dim.completed`)                                                        |
 
 ### 4.4 Navigation et vues
 
-| Interaction | Animation | Outil |
-|-------------|-----------|-------|
-| Onglets (Réglages, Analytics) | Indicateur souligné qui **glisse** d'un onglet à l'autre | Motion `layoutId` |
-| Sidebar (réduire/étendre) | Largeur animée par transition CSS **sauf pendant** le redimensionnement manuel (désactiver la transition pendant le drag du séparateur) | CSS |
-| Bascule Focus mode | Les autres colonnes se replient (`layout`), la colonne du jour s'élargit | Motion `layout` |
-| Bascule vue Kanban ↔ Calendar (semaine) | Fondu croisé court | `AnimatePresence mode="wait"` |
-| Étapes Planning / Shutdown | Glissement horizontal + fondu entre étapes ; progression qui se remplit | `AnimatePresence mode="wait"` |
-| Fin de Shutdown | Coche qui se dessine (SVG `pathLength`) — sobre, **sans confettis** | Motion |
-| Palette `Ctrl/Cmd+K` | Fondu + `scale(0.98→1)` | shadcn `Command` dans `Dialog` |
-| Rollover à l'ouverture | Cartes déplacées glissent depuis la colonne précédente, **une seule fois** | `layout` |
+| Interaction                             | Animation                                                                                                                               | Outil                          |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Onglets (Réglages, Analytics)           | Indicateur souligné qui **glisse** d'un onglet à l'autre                                                                                | Motion `layoutId`              |
+| Sidebar (réduire/étendre)               | Largeur animée par transition CSS **sauf pendant** le redimensionnement manuel (désactiver la transition pendant le drag du séparateur) | CSS                            |
+| Bascule Focus mode                      | Les autres colonnes se replient (`layout`), la colonne du jour s'élargit                                                                | Motion `layout`                |
+| Bascule vue Kanban ↔ Calendar (semaine) | Fondu croisé court                                                                                                                      | `AnimatePresence mode="wait"`  |
+| Étapes Planning / Shutdown              | Glissement horizontal + fondu entre étapes ; progression qui se remplit                                                                 | `AnimatePresence mode="wait"`  |
+| Fin de Shutdown                         | Coche qui se dessine (SVG `pathLength`) — sobre, **sans confettis**                                                                     | Motion                         |
+| Palette `Ctrl/Cmd+K`                    | Fondu + `scale(0.98→1)`                                                                                                                 | shadcn `Command` dans `Dialog` |
+| Rollover à l'ouverture                  | Cartes déplacées glissent depuis la colonne précédente, **une seule fois**                                                              | `layout`                       |
 
 ### 4.5 Données et chargement
 
-| Élément | Animation |
-|---------|-----------|
-| Jauge de capacité d'une colonne | `transform: scaleX()` + transition de couleur `accent → warning → danger` (`base`) |
-| Graphiques (Recharts) | Animation d'entrée au premier affichage uniquement ; **désactivée** en `prefers-reduced-motion` (`isAnimationActive={false}`) |
-| Squelettes | `animate-pulse` de Tailwind ; coupé en `reduced-motion` |
-| Toasts | Sonner (entrée/sortie intégrées) |
-| Timer actif | Compte à rebours sans animation par chiffre ; fin de Pomodoro = pulsation douce ×2 |
-| Écran vide | Fondu `slow` |
+| Élément                         | Animation                                                                                                                     |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Jauge de capacité d'une colonne | `transform: scaleX()` + transition de couleur `accent → warning → danger` (`base`)                                            |
+| Graphiques (Recharts)           | Animation d'entrée au premier affichage uniquement ; **désactivée** en `prefers-reduced-motion` (`isAnimationActive={false}`) |
+| Squelettes                      | `animate-pulse` de Tailwind ; coupé en `reduced-motion`                                                                       |
+| Toasts                          | Sonner (entrée/sortie intégrées)                                                                                              |
+| Timer actif                     | Compte à rebours sans animation par chiffre ; fin de Pomodoro = pulsation douce ×2                                            |
+| Écran vide                      | Fondu `slow`                                                                                                                  |
 
 ### 4.6 Ce qu'on n'anime **pas**
 
@@ -180,6 +184,7 @@ export const t = {
              focus-visible:outline-2 focus-visible:outline-offset-2"
 />
 ```
+
 (les `hover:` ne s'appliquent que si le périphérique le supporte : garder la variante `@media (hover: hover)` activée dans Tailwind.)
 
 ### 5.2 Ajout / suppression d'une carte (présence + layout)
@@ -191,10 +196,10 @@ import * as m from "motion/react-m";
 import { t, distance } from "@/lib/motion";
 
 <AnimatePresence initial={false}>
-  {tasks.map(task => (
+  {tasks.map((task) => (
     <m.li
       key={task.id}
-      layout="position"                                   // décale les voisines
+      layout="position" // décale les voisines
       initial={{ opacity: 0, y: distance.shift }}
       animate={{ opacity: 1, y: 0, transition: t.base }}
       exit={{ opacity: 0, height: 0, transition: t.exit }}
@@ -203,8 +208,9 @@ import { t, distance } from "@/lib/motion";
       <TaskCard task={task} />
     </m.li>
   ))}
-</AnimatePresence>
+</AnimatePresence>;
 ```
+
 `initial={false}` : pas d'animation d'entrée au premier rendu de la liste (évite le « feu d'artifice » au chargement).
 
 ### 5.3 Cocher une tâche
@@ -213,7 +219,7 @@ import { t, distance } from "@/lib/motion";
 <m.span
   className="absolute inset-x-0 top-1/2 h-px origin-left bg-current"
   initial={false}
-  animate={{ scaleX: completed ? 1 : 0 }}                 // trait du « barré »
+  animate={{ scaleX: completed ? 1 : 0 }} // trait du « barré »
   transition={t.base}
 />
 // + carte : animate={{ opacity: completed ? dim.completed : 1 }} transition={t.fast}
@@ -223,14 +229,24 @@ import { t, distance } from "@/lib/motion";
 ### 5.4 Indicateur d'onglet qui glisse
 
 ```tsx
-{tabs.map(tab => (
-  <button key={tab.id} onClick={() => setActive(tab.id)} className="relative px-3 py-2">
-    {tab.label}
-    {active === tab.id && (
-      <m.span layoutId="tab-underline" className="absolute inset-x-0 -bottom-px h-0.5 bg-primary" transition={t.snappy} />
-    )}
-  </button>
-))}
+{
+  tabs.map((tab) => (
+    <button
+      key={tab.id}
+      onClick={() => setActive(tab.id)}
+      className="relative px-3 py-2"
+    >
+      {tab.label}
+      {active === tab.id && (
+        <m.span
+          layoutId="tab-underline"
+          className="absolute inset-x-0 -bottom-px h-0.5 bg-primary"
+          transition={t.snappy}
+        />
+      )}
+    </button>
+  ));
+}
 ```
 
 ### 5.5 Étapes d'un rituel
@@ -252,7 +268,10 @@ import { t, distance } from "@/lib/motion";
 <div className="h-1 w-full overflow-hidden rounded bg-muted">
   <div
     className="h-full origin-left transition-[transform,background-color] duration-[var(--motion-base)] ease-[var(--ease-standard)]"
-    style={{ transform: `scaleX(${Math.min(ratio, 1)})`, backgroundColor: over ? "var(--danger)" : "var(--accent)" }}
+    style={{
+      transform: `scaleX(${Math.min(ratio, 1)})`,
+      backgroundColor: over ? "var(--danger)" : "var(--accent)",
+    }}
   />
 </div>
 ```
@@ -281,7 +300,7 @@ import { t, distance } from "@/lib/motion";
 3. `LazyMotion` + `m` ; chargement différé des fonctionnalités lourdes (`domMax`) seulement là où le layout est nécessaire.
 4. Pas de `layout` sur de longues listes ; limiter l'animation d'entrée aux éléments **visibles**.
 5. Éviter les animations qui déclenchent du re-render React à chaque image : préférer `useMotionValue`/CSS aux `setState` dans une boucle.
-6. Mesurer : Chrome DevTools (onglet *Performance*), « Rendering → Frame rendering stats », **INP** (< 200 ms) ; tester CPU ralenti ×4.
+6. Mesurer : Chrome DevTools (onglet _Performance_), « Rendering → Frame rendering stats », **INP** (< 200 ms) ; tester CPU ralenti ×4.
 7. Les ombres animées coûtent cher : animer l'**opacité** d'une couche d'ombre déjà dessinée plutôt que `box-shadow`.
 
 ## 8. Accessibilité
@@ -299,6 +318,7 @@ apps/web/src/lib/motion.ts          # conversions tokens → Motion (t.fast, t.s
 apps/web/src/components/motion/     # MotionProvider, FadeIn, Presence, AnimatedNumber (si besoin)
 packages/design-tokens/src/motion.ts# durées, easings, ressorts (partagé avec le mobile)
 ```
+
 Règles : un composant n'écrit **jamais** de durée/ressort en dur ; il importe `t`/tokens.
 
 ## 10. Checklist de revue d'une animation

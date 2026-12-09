@@ -19,29 +19,29 @@ La sécurité ne vient plus du « contrôleur » mais de **Row Level Security (R
 
 ## 2. Ce qui remplace quoi
 
-| Avant (AdonisJS) | Maintenant (Supabase) |
-|------------------|------------------------|
+| Avant (AdonisJS)          | Maintenant (Supabase)                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------- |
 | Routes REST + contrôleurs | `supabase-js` (`from('tasks').select()…`) + **fonctions SQL (RPC)** pour les opérations atomiques |
-| Policies Bouncer | **Policies RLS** |
-| Validation VineJS | `CHECK`/types SQL + **Zod** côté client (schémas partagés) + validation dans les Edge Functions |
-| Tokens d'accès maison | **Supabase Auth** (JWT + refresh) |
-| `@adonisjs/drive` | **Supabase Storage** (bucket privé, policies, URLs signées) |
-| Transmit (SSE) | **Supabase Realtime** |
-| Queue / scheduler | **pg_cron** + `pg_net` → Edge Functions |
-| Lucid migrations | **Supabase CLI** (`supabase/migrations/*.sql`) |
-| Client typé Tuyau | **`supabase gen types typescript`** |
-| OpenAPI | Types générés + doc des RPC dans le repo |
+| Policies Bouncer          | **Policies RLS**                                                                                  |
+| Validation VineJS         | `CHECK`/types SQL + **Zod** côté client (schémas partagés) + validation dans les Edge Functions   |
+| Tokens d'accès maison     | **Supabase Auth** (JWT + refresh)                                                                 |
+| `@adonisjs/drive`         | **Supabase Storage** (bucket privé, policies, URLs signées)                                       |
+| Transmit (SSE)            | **Supabase Realtime**                                                                             |
+| Queue / scheduler         | **pg_cron** + `pg_net` → Edge Functions                                                           |
+| Lucid migrations          | **Supabase CLI** (`supabase/migrations/*.sql`)                                                    |
+| Client typé Tuyau         | **`supabase gen types typescript`**                                                               |
+| OpenAPI                   | Types générés + doc des RPC dans le repo                                                          |
 
 ## 3. Quand utiliser quoi
 
-| Besoin | Outil | Pourquoi |
-|--------|-------|----------|
-| CRUD simple (tâches, listes, labels, sous-tâches) | `supabase-js` + RLS | Pas de code serveur |
-| Opération multi-lignes atomique (compléter une tâche, arrêter un timer, rouler, instancier un template) | **Fonction SQL (RPC)** `security invoker` | Transaction unique, règles métier au même endroit |
-| Appel d'une API externe avec un secret (Google, CalDAV, email entrant) | **Edge Function** | Les secrets ne vont jamais dans le client |
-| Tâche planifiée | **pg_cron** (SQL) ou pg_cron → `pg_net` → Edge Function | Rollover, génération des récurrences, renouvellement des canaux Google |
-| Fichiers | Storage | Policies par dossier utilisateur |
-| Temps réel | Realtime | Synchronisation web ↔ mobile |
+| Besoin                                                                                                  | Outil                                                   | Pourquoi                                                               |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------- |
+| CRUD simple (tâches, listes, labels, sous-tâches)                                                       | `supabase-js` + RLS                                     | Pas de code serveur                                                    |
+| Opération multi-lignes atomique (compléter une tâche, arrêter un timer, rouler, instancier un template) | **Fonction SQL (RPC)** `security invoker`               | Transaction unique, règles métier au même endroit                      |
+| Appel d'une API externe avec un secret (Google, CalDAV, email entrant)                                  | **Edge Function**                                       | Les secrets ne vont jamais dans le client                              |
+| Tâche planifiée                                                                                         | **pg_cron** (SQL) ou pg_cron → `pg_net` → Edge Function | Rollover, génération des récurrences, renouvellement des canaux Google |
+| Fichiers                                                                                                | Storage                                                 | Policies par dossier utilisateur                                       |
+| Temps réel                                                                                              | Realtime                                                | Synchronisation web ↔ mobile                                           |
 
 Règle : **le plus possible en SQL/RLS, une Edge Function seulement quand un secret ou un service externe est nécessaire.**
 
@@ -67,12 +67,12 @@ planner/
 
 ## 5. Authentification
 
-| Cas | Décision |
-|-----|----------|
-| Méthodes | Email + mot de passe, **Google**, **Sign in with Apple** |
-| Web | `@supabase/ssr` : session en **cookies** (jamais `localStorage`), client serveur pour les Server Components / route handlers, middleware de rafraîchissement |
-| Mobile | `supabase-js` avec stockage de session sécurisé (`expo-secure-store`, avec chiffrement pour les grosses valeurs) ; démarrer/arrêter l'auto-refresh selon `AppState` |
-| Apple | **Sign in with Apple est obligatoire sur iOS dès qu'on propose un autre login social** (Google). Prévoir dès le MVP. |
+| Cas                                            | Décision                                                                                                                                                                                                                                                                               |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Méthodes                                       | Email + mot de passe, **Google**, **Sign in with Apple**                                                                                                                                                                                                                               |
+| Web                                            | `@supabase/ssr` : session en **cookies** (jamais `localStorage`), client serveur pour les Server Components / route handlers, middleware de rafraîchissement                                                                                                                           |
+| Mobile                                         | `supabase-js` avec stockage de session sécurisé (`expo-secure-store`, avec chiffrement pour les grosses valeurs) ; démarrer/arrêter l'auto-refresh selon `AppState`                                                                                                                    |
+| Apple                                          | **Sign in with Apple est obligatoire sur iOS dès qu'on propose un autre login social** (Google). Prévoir dès le MVP.                                                                                                                                                                   |
 | Connexion « login » ≠ connexion « calendrier » | **Ne pas** utiliser le login Google pour accéder à Google Calendar. Supabase ne conserve pas durablement le `provider_token` Google (il disparaît au premier refresh de la session). On fait une **connexion calendrier séparée** (voir CALENDARS) et on stocke nous-mêmes les tokens. |
 
 À la création d'un utilisateur : un **trigger** sur `auth.users` crée `profiles`, `user_settings` et la liste Brain dump.
@@ -87,13 +87,13 @@ planner/
 
 ## 7. Jobs planifiés (pg_cron)
 
-| Job | Fréquence | Fait |
-|-----|-----------|------|
-| `rollover_due_users()` | toutes les 15 min | Roule les tâches des utilisateurs dont minuit local vient de passer ; idempotent via `profiles.last_rollover_date` |
-| `materialize_recurrences()` | quotidien | Génère les instances à venir (horizon 30 j) via Edge Function (lib RRULE) |
-| `purge_soft_deleted()` | quotidien | Supprime définitivement les lignes `deleted_at` > 30 j |
-| `renew_google_channels()` | quotidien | Renouvelle les canaux de notification Google qui expirent |
-| `cleanup_idempotency()` | quotidien | Purge des clés d'idempotence |
+| Job                         | Fréquence         | Fait                                                                                                               |
+| --------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `rollover_due_users()`      | toutes les 15 min | Roule les tâches des utilisateurs dont minuit local vient de passer ; idempotent via `profiles.last_rollover_date` |
+| `materialize_recurrences()` | quotidien         | Génère les instances à venir (horizon 30 j) via Edge Function (lib RRULE)                                          |
+| `purge_soft_deleted()`      | quotidien         | Supprime définitivement les lignes `deleted_at` > 30 j                                                             |
+| `renew_google_channels()`   | quotidien         | Renouvelle les canaux de notification Google qui expirent                                                          |
+| `cleanup_idempotency()`     | quotidien         | Purge des clés d'idempotence                                                                                       |
 
 `pg_cron` appelle soit une fonction SQL (cas simples), soit `pg_net.http_post` vers une Edge Function avec un secret partagé.
 
@@ -110,10 +110,10 @@ planner/
 
 ## 9. Décisions
 
-| Question | Recommandation |
-|----------|----------------|
-| Logique métier en SQL ou en TypeScript ? | **SQL (RPC)** pour tout ce qui touche plusieurs lignes ; TypeScript pour la présentation |
-| Un seul projet Supabase pour web et mobile ? | Oui, même projet, mêmes policies |
-| Offline mobile | MVP : cache TanStack Query persisté + file de mutations ; V1 : base locale + sync par delta (`updated_at`) |
-| Assistant IA | V2, via Edge Function avec la clé de l'utilisateur ou désactivé |
-| Migration depuis AdonisJS | Rien à migrer (pas de données) ; le modèle de `_archive-adonisjs/02-DONNEES.md` est repris et adapté dans `02-DONNEES-SQL-RLS.md` |
+| Question                                     | Recommandation                                                                                                                    |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Logique métier en SQL ou en TypeScript ?     | **SQL (RPC)** pour tout ce qui touche plusieurs lignes ; TypeScript pour la présentation                                          |
+| Un seul projet Supabase pour web et mobile ? | Oui, même projet, mêmes policies                                                                                                  |
+| Offline mobile                               | MVP : cache TanStack Query persisté + file de mutations ; V1 : base locale + sync par delta (`updated_at`)                        |
+| Assistant IA                                 | V2, via Edge Function avec la clé de l'utilisateur ou désactivé                                                                   |
+| Migration depuis AdonisJS                    | Rien à migrer (pas de données) ; le modèle de `_archive-adonisjs/02-DONNEES.md` est repris et adapté dans `02-DONNEES-SQL-RLS.md` |

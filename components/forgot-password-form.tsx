@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 export function ForgotPasswordForm({
   className,
@@ -31,12 +32,21 @@ export function ForgotPasswordForm({
       });
       if (error) throw error;
       setSuccess(true);
+
+      toast.success("Lien envoyé !", {
+        description:
+          "Vérifie ta boîte mail pour réinitialiser ton mot de passe.",
+      });
     } catch (error: unknown) {
       setError(
         error instanceof Error
           ? error.message
           : "Une erreur est survenue, réessaie.",
       );
+
+      toast.error("Erreur d'envoi", {
+        description: "Vérifie ton email et réessaie.",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -53,8 +63,9 @@ export function ForgotPasswordForm({
             Vérifie ta boîte mail
           </h1>
           <p className="text-sm text-muted-foreground">
-            Si un compte existe pour <span className="font-medium text-foreground">{email}</span>,
-            tu recevras un lien pour réinitialiser ton mot de passe.
+            Si un compte existe pour{" "}
+            <span className="font-medium text-foreground">{email}</span>, tu
+            recevras un lien pour réinitialiser ton mot de passe.
           </p>
         </div>
         <Button asChild variant="outline" className="h-11 w-full">

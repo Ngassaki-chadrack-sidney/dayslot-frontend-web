@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 export function UpdatePasswordForm({
   className,
@@ -40,6 +41,10 @@ export function UpdatePasswordForm({
     try {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
+
+      toast.success("Mot de passe mis à jour !", {
+        description: "Ton mot de passe a été modifié avec succès.",
+      });
       router.push("/protected");
       router.refresh();
     } catch (error: unknown) {
@@ -48,6 +53,10 @@ export function UpdatePasswordForm({
           ? error.message
           : "Une erreur est survenue, réessaie.",
       );
+
+      toast.error("Erreur de mise à jour", {
+        description: "Vérifie tes informations et réessaie.",
+      });
     } finally {
       setIsLoading(false);
     }

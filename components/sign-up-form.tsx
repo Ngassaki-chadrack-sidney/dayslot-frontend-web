@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 export function SignUpForm({
   className,
@@ -57,11 +58,17 @@ export function SignUpForm({
 
       // Supabase returns a user with no identities when the email already exists.
       if (data.user && data.user.identities?.length === 0) {
-        setError("Un compte existe déjà avec cet email. Essaie de te connecter.");
+        setError(
+          "Un compte existe déjà avec cet email. Essaie de te connecter.",
+        );
         return;
       }
 
       if (data.session) {
+        toast.success("Inscription réussie !", {
+          description: "Bienvenue !!!",
+        });
+
         router.push(next);
         router.refresh();
         return;
@@ -74,6 +81,10 @@ export function SignUpForm({
           ? error.message
           : "Une erreur est survenue, réessaie.",
       );
+
+      toast.error("Erreur d'inscription", {
+        description: "Vérifie tes informations et réessaie.",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -162,9 +173,7 @@ export function SignUpForm({
               )}
             </button>
           </div>
-          <p className="text-xs text-muted-foreground">
-            8 caractères minimum.
-          </p>
+          <p className="text-xs text-muted-foreground">8 caractères minimum.</p>
         </div>
 
         <div className="grid gap-2">

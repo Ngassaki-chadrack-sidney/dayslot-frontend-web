@@ -34,7 +34,11 @@ export default function Page({
         <h1 className="text-2xl font-semibold tracking-tight">
           La connexion a échoué
         </h1>
-        <Suspense fallback={<p className="text-sm text-muted-foreground">Chargement…</p>}>
+        <Suspense
+          fallback={
+            <p className="text-sm text-muted-foreground">Chargement…</p>
+          }
+        >
           <ErrorContent searchParams={searchParams} />
         </Suspense>
       </div>

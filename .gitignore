@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# Impaccable folder
+/.impaccable/
+
 # production
 /build
 
@@ -40,6 +43,3 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# Impaccable folder
-/impaccable

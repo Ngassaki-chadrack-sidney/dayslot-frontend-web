@@ -25,23 +25,23 @@ planner/
 
 ## 2. Stack par plateforme
 
-| Sujet | Web (Next.js) | Mobile (React Native / Expo) |
-|-------|---------------|------------------------------|
-| Routing | App Router | Expo Router |
-| Backend | **Supabase** (`@supabase/ssr`, session en cookies) | **Supabase** (`supabase-js`, session en SecureStore) |
-| Données serveur | **TanStack Query** par-dessus `supabase-js` | **TanStack Query** (cache persisté MMKV) |
-| État UI local | Zustand | Zustand |
-| Formulaires | React Hook Form + schémas partagés | idem |
-| UI | **shadcn/ui** + Tailwind + tokens (variables CSS) | **Expo UI** (`@expo/ui`) pour sheets/formulaires/réglages/pickers ; RN pur + Reanimated pour cartes, timebox, DnD |
-| Styles | Tailwind (tokens en CSS variables) | Unistyles (ou NativeWind) + tokens ; `useExpoUiTheme()` traduit les tokens vers Expo UI |
-| Drag & drop | **@dnd-kit** | **react-native-drax** (cross-conteneurs) / `react-native-sortables` (tri simple) ; Reanimated + Gesture Handler |
-| Notes riches | Tiptap | éditeur natif (`react-native-enriched`) ou `10tap-editor` — à prototyper |
-| Dates | `date-fns` + `date-fns-tz` | idem (mêmes helpers dans `shared`) |
-| Raccourcis clavier | `react-hotkeys-hook` / `tinykeys` | clavier externe tablette (minimal) |
-| Notifications | Web Push (PWA) | `expo-notifications` + `notifee` (timer Android) |
-| Temps réel | **Supabase Realtime** (`postgres_changes`, filtré par `user_id`) | idem ; connexion coupée en arrière-plan (`AppState`) |
-| Calendriers | Google (serveur) + ICS/CalDAV (V2) | `expo-calendar` (appareil) + Google (serveur) — voir `calendar/CALENDARS.md` |
-| Tests | Vitest + Testing Library + Playwright | Jest + RNTL + Maestro (E2E) |
+| Sujet              | Web (Next.js)                                                    | Mobile (React Native / Expo)                                                                                      |
+| ------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Routing            | App Router                                                       | Expo Router                                                                                                       |
+| Backend            | **Supabase** (`@supabase/ssr`, session en cookies)               | **Supabase** (`supabase-js`, session en SecureStore)                                                              |
+| Données serveur    | **TanStack Query** par-dessus `supabase-js`                      | **TanStack Query** (cache persisté MMKV)                                                                          |
+| État UI local      | Zustand                                                          | Zustand                                                                                                           |
+| Formulaires        | React Hook Form + schémas partagés                               | idem                                                                                                              |
+| UI                 | **shadcn/ui** + Tailwind + tokens (variables CSS)                | **Expo UI** (`@expo/ui`) pour sheets/formulaires/réglages/pickers ; RN pur + Reanimated pour cartes, timebox, DnD |
+| Styles             | Tailwind (tokens en CSS variables)                               | Unistyles (ou NativeWind) + tokens ; `useExpoUiTheme()` traduit les tokens vers Expo UI                           |
+| Drag & drop        | **@dnd-kit**                                                     | **react-native-drax** (cross-conteneurs) / `react-native-sortables` (tri simple) ; Reanimated + Gesture Handler   |
+| Notes riches       | Tiptap                                                           | éditeur natif (`react-native-enriched`) ou `10tap-editor` — à prototyper                                          |
+| Dates              | `date-fns` + `date-fns-tz`                                       | idem (mêmes helpers dans `shared`)                                                                                |
+| Raccourcis clavier | `react-hotkeys-hook` / `tinykeys`                                | clavier externe tablette (minimal)                                                                                |
+| Notifications      | Web Push (PWA)                                                   | `expo-notifications` + `notifee` (timer Android)                                                                  |
+| Temps réel         | **Supabase Realtime** (`postgres_changes`, filtré par `user_id`) | idem ; connexion coupée en arrière-plan (`AppState`)                                                              |
+| Calendriers        | Google (serveur) + ICS/CalDAV (V2)                               | `expo-calendar` (appareil) + Google (serveur) — voir `calendar/CALENDARS.md`                                      |
+| Tests              | Vitest + Testing Library + Playwright                            | Jest + RNTL + Maestro (E2E)                                                                                       |
 
 Règle : **aucune logique métier dupliquée**. Si une règle existe côté serveur (rollover, complétion, quick capture), le client n'en fait que l'**aperçu optimiste**.
 
@@ -49,17 +49,24 @@ Règle : **aucune logique métier dupliquée**. Si une règle existe côté serv
 
 ```ts
 type Task = {
-  id: string; title: string; notes?: string;
-  listId?: string; labelId?: string;
+  id: string;
+  title: string;
+  notes?: string;
+  listId?: string;
+  labelId?: string;
   priority: 0 | 1 | 2 | 3;
-  estimatedMinutes?: number; actualSeconds: number;
-  scheduledDate?: string;          // 'YYYY-MM-DD' (jour local)
-  scheduledStart?: string;         // ISO UTC
+  estimatedMinutes?: number;
+  actualSeconds: number;
+  scheduledDate?: string; // 'YYYY-MM-DD' (jour local)
+  scheduledStart?: string; // ISO UTC
   scheduledDurationMinutes?: number;
-  dueAt?: string; completedAt?: string;
-  position: string;                // fractional index
-  subtaskCount: number; subtaskDoneCount: number;
-  recurrenceRuleId?: string; version: number;
+  dueAt?: string;
+  completedAt?: string;
+  position: string; // fractional index
+  subtaskCount: number;
+  subtaskDoneCount: number;
+  recurrenceRuleId?: string;
+  version: number;
 };
 ```
 
@@ -78,13 +85,13 @@ Principe : **une tâche vit à un seul endroit à l'écran** (liste, jour ou tim
 
 ### 4.1 Zones et identifiants
 
-| Zone | Identifiant | Dépôt = |
-|------|-------------|---------|
-| Liste / Brain dump | `list:{listId}` | `target: list` |
-| Colonne-jour | `day:{YYYY-MM-DD}` | `target: day` |
-| Timebox | `timebox:{YYYY-MM-DD}` + position verticale | `target: timebox` (heure calculée) |
-| Retour Kanban depuis la timebox | `day:{date}` | `target: unschedule` (garde le jour) |
-| Templates (source) | `template:{id}` | `rpc('instantiate_template', …)` |
+| Zone                            | Identifiant                                 | Dépôt =                              |
+| ------------------------------- | ------------------------------------------- | ------------------------------------ |
+| Liste / Brain dump              | `list:{listId}`                             | `target: list`                       |
+| Colonne-jour                    | `day:{YYYY-MM-DD}`                          | `target: day`                        |
+| Timebox                         | `timebox:{YYYY-MM-DD}` + position verticale | `target: timebox` (heure calculée)   |
+| Retour Kanban depuis la timebox | `day:{date}`                                | `target: unschedule` (garde le jour) |
+| Templates (source)              | `template:{id}`                             | `rpc('instantiate_template', …)`     |
 
 Sources déplaçables : `task:{id}`, `template:{id}`.
 
@@ -107,20 +114,25 @@ Les mutations de déplacement sont **sérialisées par tâche** (file d'attente)
 <DndContext
   sensors={useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor,   { activationConstraint: { delay: 250, tolerance: 8 } }),
-    useSensor(KeyboardSensor)
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 8 },
+    }),
+    useSensor(KeyboardSensor),
   )}
-  collisionDetection={customCollision}   // pointerWithin d'abord, puis closestCorners
+  collisionDetection={customCollision} // pointerWithin d'abord, puis closestCorners
   onDragStart={onDragStart}
   onDragOver={onDragOver}
   onDragEnd={onDragEnd}
   onDragCancel={onDragCancel}
   autoScroll={{ threshold: { x: 0.15, y: 0.2 } }}
 >
-  <BrainDumpPanel />   {/* SortableContext par liste */}
-  <CalendarKanban />   {/* une SortableContext par jour, scroll horizontal infini */}
-  <Timebox />          {/* zone droppable continue + calcul de l'heure */}
-  <DragOverlay>{activeTask && <TaskCard overlay task={activeTask} />}</DragOverlay>
+  <BrainDumpPanel /> {/* SortableContext par liste */}
+  <CalendarKanban />{" "}
+  {/* une SortableContext par jour, scroll horizontal infini */}
+  <Timebox /> {/* zone droppable continue + calcul de l'heure */}
+  <DragOverlay>
+    {activeTask && <TaskCard overlay task={activeTask} />}
+  </DragOverlay>
 </DndContext>
 ```
 
@@ -136,14 +148,14 @@ Points d'attention :
 
 ### 4.4 Mobile — Gesture Handler + Reanimated + lib de DnD
 
-Décision à prendre **par prototype** (1 à 2 jours) sur le scénario *Brain dump → jour → heure* :
+Décision à prendre **par prototype** (1 à 2 jours) sur le scénario _Brain dump → jour → heure_ :
 
-| Option | Pour | Contre |
-|--------|------|--------|
-| `react-native-drax` | Conteneurs multiples, listes triables, auto-scroll, couche « hover » | API plus large à apprendre |
-| `react-native-sortables` | Tri fluide, portail pour l'item actif, supporte Expo | Orienté réordonnancement, pas cross-conteneur riche |
-| `react-native-reanimated-dnd` | Draggable/Droppable, Sortable | Jeune, exige la New Architecture |
-| Maison (Gesture Handler + Reanimated) | Contrôle total pour la timebox | Plus de code et de bugs à gérer |
+| Option                                | Pour                                                                 | Contre                                              |
+| ------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------- |
+| `react-native-drax`                   | Conteneurs multiples, listes triables, auto-scroll, couche « hover » | API plus large à apprendre                          |
+| `react-native-sortables`              | Tri fluide, portail pour l'item actif, supporte Expo                 | Orienté réordonnancement, pas cross-conteneur riche |
+| `react-native-reanimated-dnd`         | Draggable/Droppable, Sortable                                        | Jeune, exige la New Architecture                    |
+| Maison (Gesture Handler + Reanimated) | Contrôle total pour la timebox                                       | Plus de code et de bugs à gérer                     |
 
 Recommandation de départ : **lib de DnD pour Brain dump ↔ colonnes**, et **geste maison pour la timebox** (déplacement/redimensionnement avec aimantation), les deux partageant le même contexte (`dragContext` Zustand/Reanimated shared value).
 
@@ -179,21 +191,21 @@ Règles mobiles :
 
 shadcn/ui = composants **copiés dans le dépôt** (Radix + Tailwind), donc modifiables. Mapping :
 
-| Besoin | Composant shadcn/ui |
-|--------|---------------------|
-| Sidebar Brain dump/listes redimensionnable | `Sidebar` + `Resizable` |
-| Modale de tâche | `Dialog` (ou `Sheet` en panneau latéral) |
-| Palette Quick Capture (`Ctrl/Cmd+K`) | `Command` (cmdk) |
-| Choix de date/échéance | `Calendar` + `Popover` |
-| Menus contextuels (clic droit : dupliquer, supprimer) | `ContextMenu`, `DropdownMenu` |
-| Puces label/priorité/estimé | `Badge`, `Select`, `Popover` |
-| Interrupteurs Power Features | `Switch` |
-| Onglets Réglages | `Tabs` |
-| Toasts + « Annuler » | `Sonner` |
-| Graphiques Analytics | `Chart` (Recharts) |
-| Formulaires | `Form` (React Hook Form + Zod) |
-| Chargement | `Skeleton` |
-| Infobulles / raccourcis | `Tooltip` |
+| Besoin                                                | Composant shadcn/ui                      |
+| ----------------------------------------------------- | ---------------------------------------- |
+| Sidebar Brain dump/listes redimensionnable            | `Sidebar` + `Resizable`                  |
+| Modale de tâche                                       | `Dialog` (ou `Sheet` en panneau latéral) |
+| Palette Quick Capture (`Ctrl/Cmd+K`)                  | `Command` (cmdk)                         |
+| Choix de date/échéance                                | `Calendar` + `Popover`                   |
+| Menus contextuels (clic droit : dupliquer, supprimer) | `ContextMenu`, `DropdownMenu`            |
+| Puces label/priorité/estimé                           | `Badge`, `Select`, `Popover`             |
+| Interrupteurs Power Features                          | `Switch`                                 |
+| Onglets Réglages                                      | `Tabs`                                   |
+| Toasts + « Annuler »                                  | `Sonner`                                 |
+| Graphiques Analytics                                  | `Chart` (Recharts)                       |
+| Formulaires                                           | `Form` (React Hook Form + Zod)           |
+| Chargement                                            | `Skeleton`                               |
+| Infobulles / raccourcis                               | `Tooltip`                                |
 
 Custom (non fourni par shadcn) : `TaskCard`, `DayColumn`, Kanban horizontal infini, **Timebox**, barre de timer, rituels pas-à-pas. Ces composants consomment les tokens en variables CSS (`--background`, `--accent`…) ; thèmes clair/sombre via la classe `dark`.
 
@@ -210,30 +222,30 @@ Détail complet : `calendar/CALENDARS.md`. Côté UI :
 
 ### Web
 
-| Écran | Contenu |
-|-------|---------|
-| `/login`, `/signup`, `/forgot` | Auth |
-| `/app` (planner) | **Sidebar** Brain dump/listes (redimensionnable) · **Calendar Kanban** · **Timebox** (3 volets) ; bascule « Calendar » = vue semaine |
-| Focus | 1 colonne + timebox du jour |
-| Modale de tâche | Édition complète (titre, notes, label, estimé/réel/timer, priorité, échéance, sous-tâches, récurrence, pièces jointes, mail) |
-| Analytics | Graphiques, âge du Brain dump, export CSV |
-| Daily Planning / Shutdown | Assistants pas-à-pas plein écran |
-| Templates | Vue dédiée avec cartes à glisser |
-| Settings | Général, Power Features, Calendriers, Labels, Raccourcis, Notifications, Données du compte |
-| Quick Capture | `Ctrl/Cmd+K` (palette) avec aperçu de l'analyse |
+| Écran                          | Contenu                                                                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `/login`, `/signup`, `/forgot` | Auth                                                                                                                                 |
+| `/app` (planner)               | **Sidebar** Brain dump/listes (redimensionnable) · **Calendar Kanban** · **Timebox** (3 volets) ; bascule « Calendar » = vue semaine |
+| Focus                          | 1 colonne + timebox du jour                                                                                                          |
+| Modale de tâche                | Édition complète (titre, notes, label, estimé/réel/timer, priorité, échéance, sous-tâches, récurrence, pièces jointes, mail)         |
+| Analytics                      | Graphiques, âge du Brain dump, export CSV                                                                                            |
+| Daily Planning / Shutdown      | Assistants pas-à-pas plein écran                                                                                                     |
+| Templates                      | Vue dédiée avec cartes à glisser                                                                                                     |
+| Settings                       | Général, Power Features, Calendriers, Labels, Raccourcis, Notifications, Données du compte                                           |
+| Quick Capture                  | `Ctrl/Cmd+K` (palette) avec aperçu de l'analyse                                                                                      |
 
 ### Mobile
 
-| Onglet / écran | Contenu |
-|----------------|---------|
-| **Aujourd'hui** | Colonne du jour + bandeau de jours + bouton « + » |
-| **Timebox** | Grille horaire jour (semaine sur tablette) |
-| **Brain dump / Listes** | Liste + sélecteur de listes |
-| **Plus** | Analytics, Templates, Réglages |
-| Détail de tâche | Sheet natif à detents |
-| Timer | Barre persistante + écran plein écran |
-| Rituels | Daily Planning / Shutdown |
-| Partage/Widget (V2) | Ajout au Brain dump depuis l'extérieur |
+| Onglet / écran          | Contenu                                           |
+| ----------------------- | ------------------------------------------------- |
+| **Aujourd'hui**         | Colonne du jour + bandeau de jours + bouton « + » |
+| **Timebox**             | Grille horaire jour (semaine sur tablette)        |
+| **Brain dump / Listes** | Liste + sélecteur de listes                       |
+| **Plus**                | Analytics, Templates, Réglages                    |
+| Détail de tâche         | Sheet natif à detents                             |
+| Timer                   | Barre persistante + écran plein écran             |
+| Rituels                 | Daily Planning / Shutdown                         |
+| Partage/Widget (V2)     | Ajout au Brain dump depuis l'extérieur            |
 
 ## 6. Hors-ligne et performances
 
@@ -254,32 +266,32 @@ Détail complet : `calendar/CALENDARS.md`. Côté UI :
 
 ## 8. Qualité
 
-| Niveau | Web | Mobile |
-|--------|-----|--------|
-| Unitaire | Vitest (hooks, parsers, calcul d'heure de drop) | Jest (idem) |
-| Composants | Testing Library | RNTL |
-| E2E | **Playwright** : créer → glisser liste→jour→timebox → compléter | **Maestro** : même scénario |
-| Accessibilité | `axe` en CI, test clavier du DnD | VoiceOver/TalkBack manuels, actions d'accessibilité |
-| Visuel | Storybook + snapshots des composants clés | Storybook RN (optionnel) |
+| Niveau        | Web                                                             | Mobile                                              |
+| ------------- | --------------------------------------------------------------- | --------------------------------------------------- |
+| Unitaire      | Vitest (hooks, parsers, calcul d'heure de drop)                 | Jest (idem)                                         |
+| Composants    | Testing Library                                                 | RNTL                                                |
+| E2E           | **Playwright** : créer → glisser liste→jour→timebox → compléter | **Maestro** : même scénario                         |
+| Accessibilité | `axe` en CI, test clavier du DnD                                | VoiceOver/TalkBack manuels, actions d'accessibilité |
+| Visuel        | Storybook + snapshots des composants clés                       | Storybook RN (optionnel)                            |
 
 Définition de « terminé » pour une feature : implémentée sur **web et mobile** (ou décision documentée), états chargement/vide/erreur/hors-ligne, clair + sombre, accessible, testée, et journalisée dans `FEATURES.md`.
 
 ## 9. Plan d'implémentation
 
-| Étape | Livrable | Contenu |
-|-------|----------|---------|
-| 0 | Fondations | Monorepo, projet Supabase local (`supabase start`), migrations de base + RLS + tests pgTAP, `design-tokens`, `packages/supabase`, auth (email, Google, Apple) web + mobile, layouts vides |
-| 1 | Capture | Brain dump, listes, CRUD tâches, sous-tâches, labels, modale/sheet de tâche |
-| 2 | **Planification** | Calendar Kanban, **DnD liste↔jour↔liste**, estimé/réel, total de colonne |
-| 3 | **Timebox** | Grille, drop avec aimantation, retour au Kanban, réglages de calendrier |
-| 4 | Automatismes | Rollover (pg_cron + Edge Function), RPC `complete_task`, récurrence |
-| 5 | Power Features 1 | Priorité, échéances + rappels, templates (DnD), pièces jointes |
-| 6 | Temps | Timer, Pomodoro, notifications, analytics, export CSV |
-| 7 | Confort | Recherche, quick capture, actions groupées, raccourcis, focus, vue semaine, rituels |
-| 7 bis | **Calendriers 1** | Calendriers de l'appareil (iOS/Android) en lecture, fusion dans la timebox |
-| 8 | Hors-ligne | File de mutations, puis base locale |
-| 9 | **Calendriers 2** | Google serveur (OAuth, Vault, synchro, push, écriture) ; lancer en parallèle la vérification OAuth Google |
-| 10 | V2 | ICS/CalDAV, Email → Task, Notion/Todoist/Slack, widgets, assistant IA (optionnel) |
+| Étape | Livrable          | Contenu                                                                                                                                                                                   |
+| ----- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | Fondations        | Monorepo, projet Supabase local (`supabase start`), migrations de base + RLS + tests pgTAP, `design-tokens`, `packages/supabase`, auth (email, Google, Apple) web + mobile, layouts vides |
+| 1     | Capture           | Brain dump, listes, CRUD tâches, sous-tâches, labels, modale/sheet de tâche                                                                                                               |
+| 2     | **Planification** | Calendar Kanban, **DnD liste↔jour↔liste**, estimé/réel, total de colonne                                                                                                                  |
+| 3     | **Timebox**       | Grille, drop avec aimantation, retour au Kanban, réglages de calendrier                                                                                                                   |
+| 4     | Automatismes      | Rollover (pg_cron + Edge Function), RPC `complete_task`, récurrence                                                                                                                       |
+| 5     | Power Features 1  | Priorité, échéances + rappels, templates (DnD), pièces jointes                                                                                                                            |
+| 6     | Temps             | Timer, Pomodoro, notifications, analytics, export CSV                                                                                                                                     |
+| 7     | Confort           | Recherche, quick capture, actions groupées, raccourcis, focus, vue semaine, rituels                                                                                                       |
+| 7 bis | **Calendriers 1** | Calendriers de l'appareil (iOS/Android) en lecture, fusion dans la timebox                                                                                                                |
+| 8     | Hors-ligne        | File de mutations, puis base locale                                                                                                                                                       |
+| 9     | **Calendriers 2** | Google serveur (OAuth, Vault, synchro, push, écriture) ; lancer en parallèle la vérification OAuth Google                                                                                 |
+| 10    | V2                | ICS/CalDAV, Email → Task, Notion/Todoist/Slack, widgets, assistant IA (optionnel)                                                                                                         |
 
 Jalon **MVP testable** : fin de l'étape 4 (on peut vivre dedans au quotidien).
 

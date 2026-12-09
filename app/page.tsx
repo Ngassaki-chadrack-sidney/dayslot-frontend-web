@@ -88,7 +88,11 @@ export default function Home() {
               sans friction.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg" className="h-11 px-6 text-sm font-semibold">
+              <Button
+                asChild
+                size="lg"
+                className="h-11 px-6 text-sm font-semibold"
+              >
                 <Link href="/auth/sign-up">
                   Commencer gratuitement
                   <ArrowRight className="size-4" />

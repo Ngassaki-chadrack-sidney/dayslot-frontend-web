@@ -133,21 +133,9 @@ export async function fetchPlannerData(
   userId: string,
 ): Promise<PlannerData> {
   const [listsResult, labelsResult, tasksResult, settings] = await Promise.all([
-    client
-      .from("lists")
-      .select("*")
-      .is("deleted_at", null)
-      .order("position"),
-    client
-      .from("labels")
-      .select("*")
-      .is("deleted_at", null)
-      .order("name"),
-    client
-      .from("tasks")
-      .select("*")
-      .is("deleted_at", null)
-      .order("position"),
+    client.from("lists").select("*").is("deleted_at", null).order("position"),
+    client.from("labels").select("*").is("deleted_at", null).order("name"),
+    client.from("tasks").select("*").is("deleted_at", null).order("position"),
     fetchSettings(client, userId),
   ]);
 

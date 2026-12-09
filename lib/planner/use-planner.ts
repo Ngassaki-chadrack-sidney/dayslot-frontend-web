@@ -4,9 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import {
-  dateAndTimeToIso,
-} from "@/components/planner/planner-data";
+import { dateAndTimeToIso } from "@/components/planner/planner-data";
 import { createClient } from "@/lib/supabase/client";
 
 import {
@@ -119,9 +117,7 @@ export function usePlanner(userId: string, today: string) {
       patchCache((value) => ({
         ...value,
         tasks: value.tasks.map((task) =>
-          task.id === tempId
-            ? mapTask(row, labelMap(value.labels))
-            : task,
+          task.id === tempId ? mapTask(row, labelMap(value.labels)) : task,
         ),
       }));
     } catch (error) {
@@ -164,9 +160,7 @@ export function usePlanner(userId: string, today: string) {
       patchCache((value) => ({
         ...value,
         tasks: value.tasks.map((task) =>
-          task.id === tempId
-            ? mapTask(row, labelMap(value.labels))
-            : task,
+          task.id === tempId ? mapTask(row, labelMap(value.labels)) : task,
         ),
       }));
     } catch (error) {
@@ -275,8 +269,7 @@ export function usePlanner(userId: string, today: string) {
     const task = current?.tasks.find((item) => item.id === id);
     if (!current || !task) return;
 
-    const durationMinutes =
-      task.durationMinutes ?? task.estimatedMinutes ?? 30;
+    const durationMinutes = task.durationMinutes ?? task.estimatedMinutes ?? 30;
     const previous = current;
 
     patchCache((value) => ({
