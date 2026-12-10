@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
-type Provider = "google" | "apple" | "facebook" | "discord";
+type Provider = "google" | "apple";
 
 function GoogleIcon() {
   return (
@@ -41,30 +41,6 @@ function AppleIcon() {
       fill="currentColor"
     >
       <path d="M16.37 12.6c.02 2.46 2.16 3.28 2.18 3.29-.02.06-.34 1.16-1.12 2.3-.68.99-1.38 1.97-2.5 1.99-1.09.02-1.44-.65-2.7-.65-1.25 0-1.64.63-2.68.67-1.07.04-1.89-1.07-2.57-2.06-1.4-2.03-2.47-5.73-1.03-8.23.71-1.24 1.99-2.03 3.37-2.05 1.06-.02 2.06.71 2.7.71.65 0 1.87-.88 3.15-.75.54.02 2.05.22 3.02 1.63-.08.05-1.8 1.06-1.78 3.15M14.3 4.6c.58-.7.97-1.68.86-2.65-.84.03-1.85.56-2.45 1.26-.54.62-1.01 1.61-.88 2.56.93.07 1.89-.47 2.47-1.17" />
-    </svg>
-  );
-}
-
-function FacebookIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4">
-      <circle cx="12" cy="12" r="11" fill="#1877F2" />
-      <path
-        fill="#fff"
-        d="M15.5 8.2h-1.6c-.5 0-.7.25-.7.72V10.8h2.26l-.3 2.16h-1.96v5.54h-2.23v-5.54H9V10.8h1.97V8.78c0-1.8 1.1-2.78 2.7-2.78h1.83v2.2Z"
-      />
-    </svg>
-  );
-}
-
-function DiscordIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4">
-      <rect width="24" height="24" rx="6" fill="#5865F2" />
-      <path
-        fill="#fff"
-        d="M18.4 7.3A15 15 0 0 0 14.7 6l-.2.4c1.2.3 1.8.8 1.8.8a11.6 11.6 0 0 0-8.6 0s.6-.5 1.8-.8L9.3 6a15 15 0 0 0-3.7 1.3C3.2 10.7 2.6 14 2.9 17.3a15 15 0 0 0 4.5 2.3l.6-1s-.9-.3-1.7-.9l.4-.3a10.8 10.8 0 0 0 10.6 0l.4.3c-.8.6-1.7.9-1.7.9l.6 1a15 15 0 0 0 4.5-2.3c.4-3.7-.7-7-3.7-9.9ZM9.1 15.3c-.9 0-1.6-.8-1.6-1.8s.7-1.8 1.6-1.8 1.6.8 1.6 1.8-.7 1.8-1.6 1.8Zm5.8 0c-.9 0-1.6-.8-1.6-1.8s.7-1.8 1.6-1.8 1.6.8 1.6 1.8-.7 1.8-1.6 1.8Z"
-      />
     </svg>
   );
 }
@@ -103,24 +79,22 @@ export function SocialAuthButtons({
   };
 
   const providers: { id: Provider; label: string; icon: React.ReactNode }[] = [
-    { id: "google", label: "Google", icon: <GoogleIcon /> },
-    { id: "apple", label: "Apple", icon: <AppleIcon /> },
-    { id: "facebook", label: "Facebook", icon: <FacebookIcon /> },
-    { id: "discord", label: "Discord", icon: <DiscordIcon /> },
+    { id: "google", label: "Continuer avec Google", icon: <GoogleIcon /> },
+    { id: "apple", label: "Continuer avec Apple", icon: <AppleIcon /> },
   ];
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="flex flex-col gap-3">
         {providers.map((provider) => (
           <Button
             key={provider.id}
             type="button"
             variant="outline"
-            className="h-11 justify-center gap-2.5 font-medium"
+            className="h-12 w-full justify-center gap-2.5 rounded-xl border-border/70 bg-muted/70 px-4 text-sm font-medium text-foreground shadow-none transition-[background-color,border-color,transform] hover:border-border hover:bg-muted active:scale-[0.99]"
             onClick={() => signInWith(provider.id)}
             disabled={disabled || loading !== null}
-            aria-label={`Continue with ${provider.label}`}
+            aria-label={provider.label}
           >
             {loading === provider.id ? (
               <Loader2 className="size-4 animate-spin" />

@@ -13,6 +13,9 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
+const inputClassName =
+  "h-12 rounded-xl border border-transparent bg-muted px-4 text-sm caret-primary transition-[background-color,border-color,box-shadow] duration-200 focus-visible:border-ring/50 focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-ring/25";
+
 export function SignUpForm({
   className,
   next = "/planner",
@@ -45,7 +48,7 @@ export function SignUpForm({
 
     try {
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: email.trim(),
         password,
         options: {
           data: { full_name: fullName.trim() },
@@ -91,8 +94,8 @@ export function SignUpForm({
   };
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <div className="flex flex-col gap-1.5">
+    <div className={cn("flex flex-col gap-7", className)} {...props}>
+      <div className="flex flex-col gap-2 text-center">
         <h1 className="text-2xl font-semibold tracking-tight">
           Crée ton compte
         </h1>
@@ -101,22 +104,11 @@ export function SignUpForm({
         </p>
       </div>
 
-      <SocialAuthButtons next={next} disabled={isLoading} />
-
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t" />
-        </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-background px-2 text-muted-foreground">
-            ou avec ton email
-          </span>
-        </div>
-      </div>
-
-      <form onSubmit={handleSignUp} className="flex flex-col gap-5" noValidate>
+      <form onSubmit={handleSignUp} className="flex flex-col gap-4" noValidate>
         <div className="grid gap-2">
-          <Label htmlFor="full-name">Nom complet</Label>
+          <Label htmlFor="full-name" className="text-sm font-medium">
+            Nom complet
+          </Label>
           <Input
             id="full-name"
             type="text"
@@ -124,12 +116,14 @@ export function SignUpForm({
             placeholder="Ada Lovelace"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="h-11"
+            className={inputClassName}
           />
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email" className="text-sm font-medium">
+            Email
+          </Label>
           <Input
             id="email"
             type="email"
@@ -139,12 +133,14 @@ export function SignUpForm({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-11"
+            className={inputClassName}
           />
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="password">Mot de passe</Label>
+          <Label htmlFor="password" className="text-sm font-medium">
+            Mot de passe
+          </Label>
           <div className="relative">
             <Input
               id="password"
@@ -153,12 +149,12 @@ export function SignUpForm({
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="h-11 pr-10"
+              className={`${inputClassName} pr-11`}
             />
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute inset-y-0 right-0 grid w-10 place-items-center text-muted-foreground transition-colors hover:text-foreground"
+              className="absolute inset-y-0 right-0 grid w-11 place-items-center text-muted-foreground transition-colors hover:text-foreground"
               aria-label={
                 showPassword
                   ? "Masquer le mot de passe"
@@ -177,7 +173,9 @@ export function SignUpForm({
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="repeat-password">Confirmer le mot de passe</Label>
+          <Label htmlFor="repeat-password" className="text-sm font-medium">
+            Confirmer le mot de passe
+          </Label>
           <Input
             id="repeat-password"
             type={showPassword ? "text" : "password"}
@@ -185,12 +183,12 @@ export function SignUpForm({
             required
             value={repeatPassword}
             onChange={(e) => setRepeatPassword(e.target.value)}
-            className="h-11"
+            className={inputClassName}
           />
         </div>
 
         {error && (
-          <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
+          <div className="ds-error-in flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
             <AlertCircle className="mt-0.5 size-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -198,13 +196,24 @@ export function SignUpForm({
 
         <Button
           type="submit"
-          className="h-11 w-full text-sm font-semibold"
+          className="h-12 w-full rounded-xl bg-foreground text-sm font-semibold text-background shadow-sm transition-[background-color,transform] duration-200 hover:bg-foreground/90 active:scale-[0.99]"
           disabled={isLoading}
         >
           {isLoading && <Loader2 className="size-4 animate-spin" />}
           {isLoading ? "Création..." : "Créer mon compte"}
         </Button>
       </form>
+
+      <div className="relative">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t border-border/70" />
+        </div>
+        <div className="relative flex justify-center text-xs">
+          <span className="bg-background px-3 text-muted-foreground">ou</span>
+        </div>
+      </div>
+
+      <SocialAuthButtons next={next} disabled={isLoading} />
 
       <p className="text-center text-sm text-muted-foreground">
         Tu as déjà un compte ?{" "}

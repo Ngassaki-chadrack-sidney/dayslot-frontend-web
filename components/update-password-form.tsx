@@ -11,6 +11,9 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
+const inputClassName =
+  "h-12 rounded-xl border border-transparent bg-muted px-4 text-sm caret-primary transition-[background-color,border-color,box-shadow] duration-200 focus-visible:border-ring/50 focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-ring/25";
+
 export function UpdatePasswordForm({
   className,
   ...props
@@ -64,7 +67,7 @@ export function UpdatePasswordForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5 text-center">
         <h1 className="text-2xl font-semibold tracking-tight">
           Nouveau mot de passe
         </h1>
@@ -84,7 +87,7 @@ export function UpdatePasswordForm({
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="h-11 pr-10"
+              className={`${inputClassName} pr-11`}
             />
             <button
               type="button"
@@ -116,7 +119,7 @@ export function UpdatePasswordForm({
             required
             value={repeatPassword}
             onChange={(e) => setRepeatPassword(e.target.value)}
-            className="h-11"
+            className={inputClassName}
           />
         </div>
 
@@ -129,7 +132,7 @@ export function UpdatePasswordForm({
 
         <Button
           type="submit"
-          className="h-11 w-full text-sm font-semibold"
+          className="h-12 w-full rounded-xl bg-foreground text-sm font-semibold text-background shadow-sm transition-[background-color,transform] duration-200 hover:bg-foreground/90 active:scale-[0.99]"
           disabled={isLoading}
         >
           {isLoading && <Loader2 className="size-4 animate-spin" />}

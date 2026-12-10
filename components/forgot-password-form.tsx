@@ -11,6 +11,9 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
+const inputClassName =
+  "h-12 rounded-xl border border-transparent bg-muted px-4 text-sm caret-primary transition-[background-color,border-color,box-shadow] duration-200 focus-visible:border-ring/50 focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-ring/25";
+
 export function ForgotPasswordForm({
   className,
   ...props
@@ -80,7 +83,7 @@ export function ForgotPasswordForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5 text-center">
         <h1 className="text-2xl font-semibold tracking-tight">
           Mot de passe oublié ?
         </h1>
@@ -105,7 +108,7 @@ export function ForgotPasswordForm({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-11"
+            className={inputClassName}
           />
         </div>
 
@@ -118,7 +121,7 @@ export function ForgotPasswordForm({
 
         <Button
           type="submit"
-          className="h-11 w-full text-sm font-semibold"
+          className="h-12 w-full rounded-xl bg-foreground text-sm font-semibold text-background shadow-sm transition-[background-color,transform] duration-200 hover:bg-foreground/90 active:scale-[0.99]"
           disabled={isLoading}
         >
           {isLoading && <Loader2 className="size-4 animate-spin" />}
@@ -128,7 +131,7 @@ export function ForgotPasswordForm({
 
       <Link
         href="/auth/login"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        className="inline-flex items-center justify-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
       >
         <ArrowLeft className="size-4" />
         Retour à la connexion

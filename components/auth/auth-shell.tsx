@@ -1,125 +1,30 @@
-import { Brain, CalendarClock, CheckCircle2, Timer } from "lucide-react";
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 
 import { Brand } from "@/components/brand";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 
-import logo from "../../assets/logo.png"
-
-const highlights = [
-  {
-    icon: Brain,
-    title: "Vide ta tête",
-    text: "Capture tout dans le Brain dump, trie plus tard.",
-  },
-  {
-    icon: CalendarClock,
-    title: "Planifie ta journée",
-    text: "Glisse ce qui compte sur aujourd'hui, un jour à la fois.",
-  },
-  {
-    icon: Timer,
-    title: "Reste dans le flow",
-    text: "Timeboxe tes tâches et lance un timer quand tu t'y mets.",
-  },
-];
+import ogImage from "../../app/opengraph-image.png";
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-svh w-full lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-[#0A211D] p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)",
-            backgroundSize: "44px 44px",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="ds-drift-a pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-[#0F9D8A]/30 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="ds-drift-b pointer-events-none absolute -bottom-32 -left-16 size-96 rounded-full bg-[#067647]/30 blur-3xl"
-        />
-
-        <div className="ds-rise relative">
-          <Link href="/" className="inline-flex items-center gap-1.5">
-            <Image src={logo} alt="dayslot" className="size-12" />
-            <span className="text-3xl font-semibold tracking-tight">
-              Dayslot
-            </span>
-          </Link>
-        </div>
-
-        <div className="relative flex flex-col gap-8">
-          <div className="flex flex-col gap-4">
-            <h1
-              className="ds-rise max-w-md text-3xl font-semibold leading-tight tracking-tight xl:text-4xl"
-              style={{ animationDelay: "200ms" }}
-            >
-              Planifie ta journée, pas seulement tes tâches.
-            </h1>
-            <p
-              className="ds-rise max-w-md text-sm leading-relaxed text-white/70"
-              style={{ animationDelay: "280ms" }}
-            >
-              dayslot réunit ta todo list et ton calendrier au même endroit pour
-              t&apos;aider à décider quoi faire maintenant.
-            </p>
-          </div>
-
-          <ul className="flex flex-col gap-4">
-            {highlights.map((item, index) => (
-              <li
-                key={item.title}
-                className="ds-rise flex items-start gap-3"
-                style={{ animationDelay: `${360 + index * 80}ms` }}
-              >
-                <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5 text-[#2CC5B0]">
-                  <item.icon className="size-4" strokeWidth={2} />
-                </span>
-                <div className="flex flex-col">
-                  <span className="text-sm font-medium">{item.title}</span>
-                  <span className="text-sm text-white/60">{item.text}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p
-          className="ds-rise relative text-xs text-white/40"
-          style={{ animationDelay: "640ms" }}
-        >
-          © dayslot. Tous droits réservés.
-        </p>
-      </aside>
-
-      <main className="relative flex min-h-svh flex-col bg-background">
-        <div className="absolute right-4 top-4 z-10 hidden lg:block">
-          <ThemeSwitcher />
-        </div>
-
-        <header className="flex items-center justify-between p-6 lg:hidden">
+      <div className="relative flex min-h-svh flex-col bg-background">
+        <header className="flex items-center justify-between px-6 pt-6 sm:px-10 sm:pt-8">
           <Brand />
           <ThemeSwitcher />
         </header>
 
-        <div className="flex flex-1 items-center justify-center px-6 py-8 sm:px-10">
+        <div className="flex flex-1 items-center justify-center px-6 py-10 sm:px-10">
           <div
             className="ds-rise-sm w-full max-w-sm"
-            style={{ animationDelay: "160ms" }}
+            style={{ animationDelay: "120ms" }}
           >
             {children}
           </div>
         </div>
 
-        <footer className="px-6 pb-6 text-center text-xs text-muted-foreground">
+        <footer className="px-6 pb-6 text-center text-xs leading-relaxed text-muted-foreground sm:px-10">
           En continuant, tu acceptes nos{" "}
           <Link
             href="/terms"
@@ -136,7 +41,44 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           </Link>
           .
         </footer>
-      </main>
+      </div>
+
+      <aside className="relative hidden overflow-hidden lg:block">
+        <Image
+          src={ogImage}
+          alt=""
+          fill
+          sizes="(min-width: 1024px) 50vw, 0px"
+          className="object-cover"
+          priority
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#0A211D]/80 via-[#0A211D]/15 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="ds-drift-a pointer-events-none absolute -right-20 -top-24 size-80 rounded-full bg-[#0F9D8A]/25 blur-3xl"
+        />
+        <div className="absolute inset-x-0 bottom-0 p-10 xl:p-14">
+          <p className="ds-rise max-w-md text-2xl font-semibold leading-snug tracking-tight text-white drop-shadow-sm">
+            Planifie ta journée, pas seulement tes tâches.
+          </p>
+          <p
+            className="ds-rise mt-3 max-w-md text-sm leading-relaxed text-white/70"
+            style={{ animationDelay: "160ms" }}
+          >
+            Ta todo list et ton calendrier au même endroit, pour décider quoi
+            faire maintenant.
+          </p>
+          <p
+            className="ds-rise mt-6 text-xs text-white/40"
+            style={{ animationDelay: "320ms" }}
+          >
+            © dayslot. Tous droits réservés.
+          </p>
+        </div>
+      </aside>
     </div>
   );
 }
