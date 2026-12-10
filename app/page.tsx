@@ -191,7 +191,20 @@ export default function Home() {
       <footer className="mt-auto border-t border-border/60">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-5 py-6 text-sm text-muted-foreground sm:flex-row">
           <span>© dayslot</span>
-          <span>Fait pour des journées plus calmes.</span>
+          <nav className="flex items-center gap-4">
+            <Link
+              href="/privacy"
+              className="transition-colors hover:text-foreground"
+            >
+              Confidentialité
+            </Link>
+            <Link
+              href="/terms"
+              className="transition-colors hover:text-foreground"
+            >
+              Conditions
+            </Link>
+          </nav>
         </div>
       </footer>
     </main>

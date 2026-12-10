@@ -30,7 +30,8 @@ export const toneStyles: Record<
     text: "text-sky-700 dark:text-sky-300",
     soft: "bg-sky-500/10",
     border: "border-sky-500/25",
-    block: "border-sky-200 bg-sky-100 text-sky-950 dark:border-sky-500/30 dark:bg-sky-500/20 dark:text-sky-100",
+    block:
+      "border-sky-200 bg-sky-100 text-sky-950 dark:border-sky-500/30 dark:bg-sky-500/20 dark:text-sky-100",
     blockMeta: "text-sky-800/80 dark:text-sky-100/70",
   },
   purple: {
@@ -78,7 +79,8 @@ export const toneStyles: Record<
     text: "text-slate-600 dark:text-slate-300",
     soft: "bg-slate-500/10",
     border: "border-slate-500/25",
-    block: "border-slate-300 bg-slate-200 text-slate-800 dark:border-slate-500/30 dark:bg-slate-600/40 dark:text-slate-100",
+    block:
+      "border-slate-300 bg-slate-200 text-slate-800 dark:border-slate-500/30 dark:bg-slate-600/40 dark:text-slate-100",
     blockMeta: "text-slate-600/80 dark:text-slate-300/70",
   },
 };
@@ -206,7 +208,10 @@ export function minutesToClockLabel(minutes: number) {
   return `${display}:${String(rest).padStart(2, "0")}`;
 }
 
-export function formatClockRange(startMinutes: number, durationMinutes: number) {
+export function formatClockRange(
+  startMinutes: number,
+  durationMinutes: number,
+) {
   return `${minutesToClockLabel(startMinutes)} - ${minutesToClockLabel(
     startMinutes + durationMinutes,
   )}`;

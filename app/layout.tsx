@@ -41,7 +41,7 @@ export default function RootLayout({
         >
           {children}
         </ThemeProvider>
-        <Toaster position="bottom-left" />
+        <Toaster position="bottom-right" richColors closeButton />
       </body>
     </html>
   );

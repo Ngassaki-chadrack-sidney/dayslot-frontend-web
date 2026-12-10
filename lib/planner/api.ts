@@ -2,9 +2,17 @@ import { generateKeyBetween } from "fractional-indexing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/supabase/database.types";
-import { isoToTime, listTones } from "@/components/planner/planner-data";
+import {
+  isoToTime,
+  listTones,
+  toDateKey,
+} from "@/components/planner/planner-data";
 
 import type {
+  CalendarAccountRow,
+  CalendarEvent,
+  CalendarEventRow,
+  CalendarRow,
   Label,
   LabelRow,
   ListRow,
@@ -313,6 +321,144 @@ export async function updateSettings(
     .from("user_settings")
     .update(patch)
     .eq("user_id", userId);
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function createList(
+  client: Client,
+  userId: string,
+  input: { name: string; position: string },
+): Promise<ListRow> {
+  const { data, error } = await client
+    .from("lists")
+    .insert({ user_id: userId, name: input.name, position: input.position })
+    .select("*")
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
+export async function softDeleteList(client: Client, id: string) {
+  const { error } = await client
+    .from("lists")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id);
+
+  if (error) {
+    throw error;
+  }
+}
+
+export type CalendarSources = {
+  accounts: CalendarAccountRow[];
+  calendars: CalendarRow[];
+  events: CalendarEvent[];
+};
+
+function mapCalendarEvent(
+  row: CalendarEventRow,
+  calendars: Map<string, CalendarRow>,
+): CalendarEvent {
+  const calendar = calendars.get(row.calendar_id);
+
+  return {
+    id: row.id,
+    title: row.title || "Sans titre",
+    date: toDateKey(new Date(row.starts_at)),
+    start: isoToTime(row.starts_at),
+    end: isoToTime(row.ends_at),
+    calendar: calendar?.name ?? "Calendrier",
+    color: calendar?.color ?? undefined,
+    source: "server",
+    allDay: row.all_day,
+    readOnly: true,
+  };
+}
+
+export async function fetchCalendarSources(
+  client: Client,
+  userId: string,
+  rangeStartIso: string,
+  rangeEndIso: string,
+): Promise<CalendarSources> {
+  try {
+    const [accountsResult, calendarsResult] = await Promise.all([
+      client.from("calendar_accounts").select("*").eq("user_id", userId),
+      client.from("calendars").select("*").eq("user_id", userId),
+    ]);
+
+    if (accountsResult.error) throw accountsResult.error;
+    if (calendarsResult.error) throw calendarsResult.error;
+
+    const calendars = calendarsResult.data;
+    const visibleIds = calendars
+      .filter((calendar) => calendar.visible)
+      .map((calendar) => calendar.id);
+
+    if (visibleIds.length === 0) {
+      return {
+        accounts: accountsResult.data,
+        calendars,
+        events: [],
+      };
+    }
+
+    const { data: eventRows, error: eventsError } = await client
+      .from("calendar_events")
+      .select("*")
+      .in("calendar_id", visibleIds)
+      .lt("starts_at", rangeEndIso)
+      .gt("ends_at", rangeStartIso)
+      .neq("status", "cancelled")
+      .order("starts_at");
+
+    if (eventsError) throw eventsError;
+
+    const calendarMap = new Map(
+      calendars.map((calendar) => [calendar.id, calendar]),
+    );
+
+    return {
+      accounts: accountsResult.data,
+      calendars,
+      events: eventRows.map((row) => mapCalendarEvent(row, calendarMap)),
+    };
+  } catch {
+    return { accounts: [], calendars: [], events: [] };
+  }
+}
+
+export async function setCalendarVisibility(
+  client: Client,
+  id: string,
+  visible: boolean,
+) {
+  const { error } = await client
+    .from("calendars")
+    .update({ visible })
+    .eq("id", id);
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function setCalendarWriteBack(
+  client: Client,
+  id: string,
+  writeBack: boolean,
+) {
+  const { error } = await client
+    .from("calendars")
+    .update({ write_back: writeBack })
+    .eq("id", id);
 
   if (error) {
     throw error;

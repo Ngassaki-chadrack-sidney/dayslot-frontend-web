@@ -1,6 +1,7 @@
 "use client";
 
-import { Flag, X } from "lucide-react";
+import { Flag, Pencil, X } from "lucide-react";
+import { useRef } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -17,11 +18,14 @@ export function TaskCard({
   task,
   onToggle,
   onDelete,
+  onOpen,
 }: {
   task: Task;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
+  onOpen?: (id: string) => void;
 }) {
+  const draggingRef = useRef(false);
   const tone = task.label ? toneStyles[task.label.tone] : null;
   const priority = task.priority ? priorityStyles[task.priority] : null;
   const hasMeta = Boolean(task.label) || Boolean(task.scheduledStart);
@@ -29,12 +33,29 @@ export function TaskCard({
   return (
     <article
       draggable
+      onClick={(event) => {
+        if (draggingRef.current) {
+          draggingRef.current = false;
+          return;
+        }
+        if ((event.target as HTMLElement).closest("button")) {
+          return;
+        }
+        onOpen?.(task.id);
+      }}
       onDragStart={(event) => {
+        draggingRef.current = true;
         event.dataTransfer.setData("text/plain", task.id);
         event.dataTransfer.effectAllowed = "move";
       }}
+      onDragEnd={() => {
+        window.setTimeout(() => {
+          draggingRef.current = false;
+        }, 0);
+      }}
       className={cn(
         "group relative cursor-grab rounded-xl border border-border/70 bg-card px-2.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-border hover:shadow-sm active:cursor-grabbing",
+        onOpen && "cursor-pointer",
         task.completed && "bg-card/60",
       )}
     >
@@ -50,7 +71,7 @@ export function TaskCard({
           className="mt-0.5"
         />
 
-        <div className="min-w-0 flex-1 pr-9">
+        <div className="min-w-0 flex-1 pr-14">
           <p
             className={cn(
               "break-words text-[13px] leading-snug text-foreground",
@@ -59,6 +80,12 @@ export function TaskCard({
           >
             {task.title}
           </p>
+
+          {task.notes ? (
+            <p className="mt-1 line-clamp-2 whitespace-pre-line break-words text-[11px] leading-snug text-muted-foreground">
+              {task.notes}
+            </p>
+          ) : null}
 
           {hasMeta && (
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
@@ -93,14 +120,26 @@ export function TaskCard({
         </span>
       ) : null}
 
-      <button
-        type="button"
-        onClick={() => onDelete(task.id)}
-        aria-label={`Supprimer « ${task.title} »`}
-        className="absolute right-1.5 top-1.5 hidden size-6 place-items-center rounded-md bg-card text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:grid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:grid"
-      >
-        <X className="size-3.5" />
-      </button>
+      <div className="absolute right-1.5 top-1.5 hidden items-center gap-0.5 group-hover:flex focus-within:flex">
+        <button
+          type="button"
+          onClick={() => onOpen?.(task.id)}
+          aria-label={`Modifier « ${task.title} »`}
+          title="Modifier"
+          className="grid size-6 place-items-center rounded-md bg-card text-muted-foreground/70 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Pencil className="size-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onDelete(task.id)}
+          aria-label={`Supprimer « ${task.title} »`}
+          title="Supprimer"
+          className="grid size-6 place-items-center rounded-md bg-card text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X className="size-3.5" />
+        </button>
+      </div>
     </article>
   );
 }

@@ -8,17 +8,20 @@ import { dateAndTimeToIso } from "@/components/planner/planner-data";
 import { createClient } from "@/lib/supabase/client";
 
 import {
+  createList as createListRow,
   createTask as createTaskRow,
   fetchPlannerData,
   mapLists,
   mapTask,
   moveTask,
   nextPosition,
+  priorityToNumber,
   setTaskCompleted,
+  softDeleteList,
   softDeleteTask,
   updateTask as updateTaskRow,
 } from "./api";
-import type { PlannerData, Task, TaskUpdate } from "./types";
+import type { PlannerData, Task, TaskDetails, TaskUpdate } from "./types";
 
 function errorMessage(error: unknown) {
   if (error instanceof Error) {
@@ -322,6 +325,102 @@ export function usePlanner(userId: string, today: string) {
     }
   }
 
+  async function saveTaskDetails(id: string, details: TaskDetails) {
+    const current = snapshot();
+    const task = current?.tasks.find((item) => item.id === id);
+    if (!current || !task) return;
+
+    const title = details.title.trim();
+    if (!title) {
+      throw new Error("Le titre est requis.");
+    }
+
+    const scheduledDate = details.scheduledDate || null;
+    const scheduledStart =
+      details.scheduledStart && scheduledDate
+        ? dateAndTimeToIso(scheduledDate, details.scheduledStart)
+        : null;
+    const originListId = task.listId ?? task.originListId ?? null;
+
+    const patch: TaskUpdate = {
+      title,
+      notes: details.notes && details.notes.trim() ? details.notes : null,
+      scheduled_date: scheduledDate,
+      scheduled_start: scheduledStart,
+      scheduled_duration_minutes: scheduledStart
+        ? (details.durationMinutes ??
+          task.durationMinutes ??
+          task.estimatedMinutes ??
+          30)
+        : null,
+      estimated_minutes: details.estimatedMinutes ?? null,
+      priority: priorityToNumber(details.priority),
+      label_id: details.labelId || null,
+    };
+
+    if (scheduledDate) {
+      patch.list_id = null;
+      patch.origin_list_id = originListId;
+    } else {
+      patch.list_id = originListId ?? brainDumpId ?? null;
+      patch.origin_list_id = null;
+    }
+
+    try {
+      const row = await updateTaskRow(supabase, id, patch);
+      patchCache((value) => ({
+        ...value,
+        tasks: value.tasks.map((item) =>
+          item.id === id ? mapTask(row, labelMap(value.labels)) : item,
+        ),
+      }));
+    } catch (error) {
+      toast.error("Impossible d'enregistrer la tâche", {
+        description: errorMessage(error),
+      });
+      throw error;
+    }
+  }
+
+  async function createList(name: string) {
+    const current = snapshot();
+    const trimmed = name.trim();
+    if (!current || !trimmed) return;
+
+    try {
+      await createListRow(supabase, userId, {
+        name: trimmed,
+        position: nextPosition(current.lists),
+      });
+      await queryClient.invalidateQueries({ queryKey });
+      toast.success(`Liste « ${trimmed} » créée`);
+    } catch (error) {
+      toast.error("Impossible de créer la liste", {
+        description: errorMessage(error),
+      });
+    }
+  }
+
+  async function deleteList(id: string) {
+    const previous = snapshot();
+    patchCache((value) => ({
+      ...value,
+      lists: value.lists.filter((list) => list.id !== id),
+    }));
+
+    try {
+      await softDeleteList(supabase, id);
+      await queryClient.invalidateQueries({ queryKey });
+    } catch (error) {
+      if (previous) {
+        queryClient.setQueryData(queryKey, previous);
+      }
+      toast.error("Impossible de supprimer la liste", {
+        description: errorMessage(error),
+      });
+    }
+  }
+
   return {
     tasks: data?.tasks ?? [],
     lists,
@@ -339,5 +438,8 @@ export function usePlanner(userId: string, today: string) {
     scheduleToToday,
     scheduleTask,
     updateTask,
+    saveTaskDetails,
+    createList,
+    deleteList,
   };
 }

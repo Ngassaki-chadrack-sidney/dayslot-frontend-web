@@ -8,6 +8,11 @@ export type LabelRow = Database["public"]["Tables"]["labels"]["Row"];
 export type SubtaskRow = Database["public"]["Tables"]["subtasks"]["Row"];
 export type UserSettingsRow =
   Database["public"]["Tables"]["user_settings"]["Row"];
+export type CalendarAccountRow =
+  Database["public"]["Tables"]["calendar_accounts"]["Row"];
+export type CalendarRow = Database["public"]["Tables"]["calendars"]["Row"];
+export type CalendarEventRow =
+  Database["public"]["Tables"]["calendar_events"]["Row"];
 
 export type Tone =
   "teal" | "blue" | "purple" | "amber" | "lime" | "pink" | "orange" | "gray";
@@ -56,6 +61,21 @@ export type CalendarEvent = {
   start: string;
   end: string;
   calendar: string;
+  color?: string;
+  source?: "server" | "ics";
+  allDay?: boolean;
+  readOnly?: boolean;
+};
+
+export type TaskDetails = {
+  title: string;
+  notes: string | null;
+  scheduledDate: string | null;
+  scheduledStart: string | null;
+  durationMinutes: number | null;
+  estimatedMinutes: number | null;
+  priority: Priority | undefined;
+  labelId: string | null;
 };
 
 export type PlannerBlock =
@@ -75,6 +95,7 @@ export type PlannerBlock =
       start: number;
       duration: number;
       calendar: string;
+      color?: string;
     };
 
 export type PlannerData = {

@@ -12,36 +12,43 @@ import {
   monthShort,
   weekdayShort,
 } from "./planner-data";
-import type { Task } from "./planner-types";
+import type { CalendarEvent, Task } from "./planner-types";
 import { TaskCard } from "./task-card";
 
 export function DayColumn({
   date,
   today,
   tasks,
+  events = [],
   selected,
   onSelect,
   onToggle,
   onDelete,
   onDropTask,
   onAddTask,
+  onOpenTask,
   className,
 }: {
   date: string;
   today: string;
   tasks: Task[];
+  events?: CalendarEvent[];
   selected: boolean;
   onSelect: (date: string) => void;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   onDropTask: (id: string, date: string) => void;
   onAddTask: (date: string, title: string) => void;
+  onOpenTask?: (id: string) => void;
   className?: string;
 }) {
   const [draft, setDraft] = useState("");
   const [isOver, setIsOver] = useState(false);
 
   const isToday = date === today;
+  const dayEvents = events.filter(
+    (event) => event.allDay && event.date === date,
+  );
   const pending = tasks.filter((task) => !task.completed);
   const completed = tasks.filter((task) => task.completed);
   const totalMinutes = pending.reduce(
@@ -126,6 +133,35 @@ export function DayColumn({
         )}
       </button>
 
+      {dayEvents.length > 0 && (
+        <div className="flex shrink-0 flex-col gap-1 px-3 pb-2">
+          {dayEvents.map((event) => (
+            <div
+              key={event.id}
+              className="flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-2 py-1 text-[11px]"
+              style={
+                event.color
+                  ? { borderLeftColor: event.color, borderLeftWidth: 3 }
+                  : undefined
+              }
+              title={`${event.title} · ${event.calendar}`}
+            >
+              <span
+                className={cn(
+                  "size-1.5 shrink-0 rounded-full bg-muted-foreground/60",
+                )}
+                style={
+                  event.color ? { backgroundColor: event.color } : undefined
+                }
+              />
+              <span className="truncate font-medium text-foreground/80">
+                {event.title}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
       <form onSubmit={submitDraft} className="shrink-0 px-3 pb-2">
         <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60 focus-within:bg-muted/60">
           <span className="grid size-5 shrink-0 place-items-center rounded-full border border-dashed border-muted-foreground/40 text-muted-foreground">
@@ -175,6 +211,7 @@ export function DayColumn({
                 task={task}
                 onToggle={onToggle}
                 onDelete={onDelete}
+                onOpen={onOpenTask}
               />
             ))}
 
@@ -193,6 +230,7 @@ export function DayColumn({
                 task={task}
                 onToggle={onToggle}
                 onDelete={onDelete}
+                onOpen={onOpenTask}
               />
             ))}
           </>

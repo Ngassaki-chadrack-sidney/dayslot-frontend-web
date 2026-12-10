@@ -2,6 +2,7 @@
 
 import {
   CalendarDays,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -16,20 +17,29 @@ import {
   X,
 } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { LogoutButton } from "@/components/logout-button";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  useCalendarSources,
+  useIcsEvents,
+  useIcsSubscriptions,
+} from "@/lib/planner/use-calendars";
 import { usePlanner } from "@/lib/planner/use-planner";
 import { cn } from "@/lib/utils";
 
+import { CalendarsDialog } from "./calendars-dialog";
+import { ConfirmDialog } from "./confirm-dialog";
 import { DayColumn } from "./day-column";
 import {
   DAY_COUNT,
@@ -38,16 +48,16 @@ import {
   addDaysToKey,
   dayNumber,
   daysFrom,
+  formatLongDate,
   formatRange,
   minutesToTime,
   timeToMinutes,
   weekdayShort,
 } from "./planner-data";
 import { PlannerSidebar } from "./planner-sidebar";
-import type { CalendarEvent } from "./planner-types";
+import type { Priority, Task } from "./planner-types";
+import { TaskDetailDialog } from "./task-detail-dialog";
 import { Timebox } from "./timebox";
-
-const events: CalendarEvent[] = [];
 
 export function PlannerShell({
   userId,
@@ -61,6 +71,7 @@ export function PlannerShell({
   const {
     tasks,
     lists,
+    labels,
     brainDumpId,
     isPending,
     error,
@@ -72,12 +83,27 @@ export function PlannerShell({
     moveTaskToDay,
     scheduleToToday,
     scheduleTask,
+    saveTaskDetails,
+    createList,
+    deleteList,
   } = usePlanner(userId, today);
 
   const [boardStart, setBoardStart] = useState(today);
   const [selectedDate, setSelectedDate] = useState(today);
   const [mobileView, setMobileView] = useState<"tasks" | "agenda">("tasks");
   const [dumpOpen, setDumpOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [calendarsOpen, setCalendarsOpen] = useState(false);
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [showCompleted, setShowCompleted] = useState(true);
+  const [priorityFilter, setPriorityFilter] = useState<Priority | "all">("all");
+  const [pendingDelete, setPendingDelete] = useState<{
+    kind: "task" | "list";
+    id: string;
+    label: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!dumpOpen) {
@@ -95,6 +121,45 @@ export function PlannerShell({
   }, [dumpOpen]);
 
   const dates = daysFrom(boardStart, DAY_COUNT);
+  const rangeStart = dates[0];
+  const rangeEnd = dates[dates.length - 1];
+
+  const calendarSources = useCalendarSources(userId, rangeStart, rangeEnd);
+  const ics = useIcsSubscriptions();
+  const icsEvents = useIcsEvents(ics.subscriptions, rangeStart, rangeEnd);
+
+  const events = useMemo(
+    () => [...calendarSources.events, ...icsEvents.events],
+    [calendarSources.events, icsEvents.events],
+  );
+
+  const filteredTasks = useMemo(
+    () =>
+      tasks.filter((task) => {
+        if (!showCompleted && task.completed) return false;
+        if (priorityFilter !== "all" && task.priority !== priorityFilter) {
+          return false;
+        }
+        return true;
+      }),
+    [tasks, showCompleted, priorityFilter],
+  );
+
+  const openTask = openTaskId
+    ? tasks.find((task) => task.id === openTaskId)
+    : undefined;
+
+  const searchResults = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return [];
+    return tasks
+      .filter(
+        (task) =>
+          task.title.toLowerCase().includes(term) ||
+          (task.notes ?? "").toLowerCase().includes(term),
+      )
+      .slice(0, 8);
+  }, [tasks, query]);
 
   function autoSchedule(id: string, date: string) {
     const task = tasks.find((item) => item.id === id);
@@ -156,6 +221,43 @@ export function PlannerShell({
     }
   }
 
+  function openTaskId_(id: string) {
+    setOpenTaskId(id);
+  }
+
+  function requestDeleteTask(id: string) {
+    const task = tasks.find((item) => item.id === id);
+    if (!task) return;
+    setPendingDelete({ kind: "task", id, label: task.title });
+  }
+
+  function requestDeleteList(id: string) {
+    const list = lists.find((item) => item.id === id);
+    if (!list) return;
+    setPendingDelete({ kind: "list", id, label: list.name });
+  }
+
+  function confirmDelete() {
+    if (!pendingDelete) return;
+    const target = pendingDelete;
+    setPendingDelete(null);
+    if (target.kind === "task") {
+      void deleteTask(target.id);
+    } else {
+      void deleteList(target.id);
+    }
+  }
+
+  function handleSearchResult(task: Task) {
+    setOpenTaskId(task.id);
+    setSearchOpen(false);
+    setQuery("");
+  }
+
+  async function refreshCalendars() {
+    await Promise.all([calendarSources.refetch(), icsEvents.refetch()]);
+  }
+
   if (isPending) {
     return <PlannerLoading />;
   }
@@ -183,19 +285,28 @@ export function PlannerShell({
     );
   }
 
+  const sidebarProps = {
+    userName,
+    tasks: filteredTasks,
+    lists,
+    brainDumpId,
+    onAddTask: addDumpTask,
+    onScheduleToToday: scheduleToToday,
+    onToggle: toggleTask,
+    onDelete: requestDeleteTask,
+    onOpenTask: openTaskId_,
+    onCreateList: createList,
+    onDeleteList: requestDeleteList,
+  };
+
   return (
     <div className="flex min-h-0 flex-1 text-foreground">
-      <PlannerSidebar
-        userName={userName}
-        tasks={tasks}
-        lists={lists}
-        brainDumpId={brainDumpId}
-        onAddTask={addDumpTask}
-        onScheduleToToday={scheduleToToday}
-        onToggle={toggleTask}
-        onDelete={deleteTask}
-        className="hidden w-[244px] shrink-0 lg:flex"
-      />
+      {!sidebarCollapsed && (
+        <PlannerSidebar
+          {...sidebarProps}
+          className="hidden w-[244px] shrink-0 lg:flex"
+        />
+      )}
 
       <div className="flex min-w-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
@@ -204,8 +315,13 @@ export function PlannerShell({
             <div className="flex min-w-0 items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setDumpOpen(true)}
-                aria-label="Ouvrir le Brain dump"
+                onClick={() => setSidebarCollapsed((value) => !value)}
+                aria-label={
+                  sidebarCollapsed
+                    ? "Afficher le panneau latéral"
+                    : "Masquer le panneau latéral"
+                }
+                aria-pressed={!sidebarCollapsed}
                 className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <PanelLeft className="size-4" />
@@ -245,23 +361,150 @@ export function PlannerShell({
             <div className="flex min-w-0 items-center gap-1">
               <button
                 type="button"
+                onClick={() => {
+                  setSearchOpen((value) => !value);
+                  if (searchOpen) setQuery("");
+                }}
                 aria-label="Rechercher"
-                className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-pressed={searchOpen}
+                className={cn(
+                  "grid size-8 place-items-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  searchOpen
+                    ? "bg-muted text-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
               >
                 <Search className="size-4" />
               </button>
-              <ToolbarButton icon={<SlidersHorizontal className="size-3.5" />}>
-                Filtrer
-              </ToolbarButton>
-              <ToolbarButton icon={<CalendarDays className="size-3.5" />}>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <SlidersHorizontal className="size-3.5" />
+                    <span className="hidden xl:inline">Filtrer</span>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel>Filtres</DropdownMenuLabel>
+                  <DropdownMenuCheckboxItem
+                    checked={showCompleted}
+                    onCheckedChange={(value) =>
+                      setShowCompleted(Boolean(value))
+                    }
+                  >
+                    Afficher les terminées
+                  </DropdownMenuCheckboxItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuRadioGroup
+                    value={priorityFilter}
+                    onValueChange={(value) =>
+                      setPriorityFilter(value as Priority | "all")
+                    }
+                  >
+                    <DropdownMenuRadioItem value="all">
+                      Toutes priorités
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="high">
+                      Priorité haute
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="medium">
+                      Priorité moyenne
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="low">
+                      Priorité basse
+                    </DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <ToolbarButton
+                icon={<CalendarDays className="size-3.5" />}
+                onClick={() => setCalendarsOpen(true)}
+              >
                 Calendrier
               </ToolbarButton>
-              <ToolbarButton icon={<ListChecks className="size-3.5" />}>
+              <ToolbarButton
+                icon={
+                  showCompleted ? (
+                    <Check className="size-3.5" />
+                  ) : (
+                    <ListChecks className="size-3.5" />
+                  )
+                }
+                pressed={showCompleted}
+                onClick={() => setShowCompleted((value) => !value)}
+              >
                 Tâches
               </ToolbarButton>
               <UserMenu userName={userName} />
             </div>
           </div>
+
+          {searchOpen && (
+            <div className="hidden shrink-0 border-b planner-line px-4 py-2 lg:block">
+              <div className="relative">
+                <div className="flex items-center gap-2 rounded-lg border border-input bg-card px-3 py-1.5">
+                  <Search className="size-3.5 text-muted-foreground" />
+                  <input
+                    autoFocus
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") {
+                        setSearchOpen(false);
+                        setQuery("");
+                      }
+                    }}
+                    placeholder="Rechercher une tâche ou une note…"
+                    aria-label="Rechercher une tâche"
+                    className="h-6 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground/70"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchOpen(false);
+                      setQuery("");
+                    }}
+                    aria-label="Fermer la recherche"
+                    className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+
+                {query.trim() && (
+                  <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-lg border border-border bg-popover shadow-lg">
+                    {searchResults.length === 0 ? (
+                      <p className="px-3 py-3 text-[12px] text-muted-foreground">
+                        Aucun résultat.
+                      </p>
+                    ) : (
+                      searchResults.map((task) => (
+                        <button
+                          key={task.id}
+                          type="button"
+                          onClick={() => handleSearchResult(task)}
+                          className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:bg-accent"
+                        >
+                          <span className="min-w-0 flex-1 truncate text-[13px]">
+                            {task.title}
+                          </span>
+                          <span className="shrink-0 text-[11px] text-muted-foreground">
+                            {task.scheduledDate
+                              ? formatLongDate(task.scheduledDate)
+                              : "Brain dump"}
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Mobile toolbar */}
           <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b planner-line px-3 lg:hidden">
@@ -369,9 +612,20 @@ export function PlannerShell({
                   Agenda
                 </button>
               </div>
-              <span className="text-[11px] text-muted-foreground">
-                {formatRange(dates[0], dates[dates.length - 1])}
-              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setCalendarsOpen(true)}
+                  aria-label="Calendriers"
+                  className="flex items-center gap-1 rounded-md border border-border/80 bg-card px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <CalendarDays className="size-3.5" />
+                  Calendriers
+                </button>
+                <span className="text-[11px] text-muted-foreground">
+                  {formatRange(dates[0], dates[dates.length - 1])}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -384,13 +638,17 @@ export function PlannerShell({
                     key={date}
                     date={date}
                     today={today}
-                    tasks={tasks.filter((task) => task.scheduledDate === date)}
+                    tasks={filteredTasks.filter(
+                      (task) => task.scheduledDate === date,
+                    )}
+                    events={events}
                     selected={selectedDate === date}
                     onSelect={setSelectedDate}
                     onToggle={toggleTask}
-                    onDelete={deleteTask}
+                    onDelete={requestDeleteTask}
                     onDropTask={moveTaskToDay}
                     onAddTask={addTask}
+                    onOpenTask={openTaskId_}
                     className="w-[248px] shrink-0"
                   />
                 ))}
@@ -403,15 +661,17 @@ export function PlannerShell({
                   <DayColumn
                     date={selectedDate}
                     today={today}
-                    tasks={tasks.filter(
+                    tasks={filteredTasks.filter(
                       (task) => task.scheduledDate === selectedDate,
                     )}
+                    events={events}
                     selected
                     onSelect={setSelectedDate}
                     onToggle={toggleTask}
-                    onDelete={deleteTask}
+                    onDelete={requestDeleteTask}
                     onDropTask={moveTaskToDay}
                     onAddTask={addTask}
+                    onOpenTask={openTaskId_}
                     className="w-full border-r-0"
                   />
                 </div>
@@ -419,13 +679,14 @@ export function PlannerShell({
                 <Timebox
                   date={selectedDate}
                   today={today}
-                  tasks={tasks}
+                  tasks={filteredTasks}
                   events={events}
                   onPrev={() => moveSelected(-1)}
                   onNext={() => moveSelected(1)}
                   onToday={goToday}
                   onSchedule={scheduleTask}
                   onAutoSchedule={autoSchedule}
+                  onOpenTask={openTaskId_}
                   className="w-full border-l-0"
                 />
               )}
@@ -434,13 +695,14 @@ export function PlannerShell({
             <Timebox
               date={selectedDate}
               today={today}
-              tasks={tasks}
+              tasks={filteredTasks}
               events={events}
               onPrev={() => moveSelected(-1)}
               onNext={() => moveSelected(1)}
               onToday={goToday}
               onSchedule={scheduleTask}
               onAutoSchedule={autoSchedule}
+              onOpenTask={openTaskId_}
               className="hidden w-[300px] shrink-0 xl:flex"
             />
           </div>
@@ -470,18 +732,56 @@ export function PlannerShell({
               </button>
             </div>
             <PlannerSidebar
-              userName={userName}
-              tasks={tasks}
-              lists={lists}
-              brainDumpId={brainDumpId}
-              onAddTask={addDumpTask}
-              onScheduleToToday={scheduleToToday}
-              onToggle={toggleTask}
-              onDelete={deleteTask}
+              {...sidebarProps}
               className="min-h-0 flex-1 border-0"
             />
           </div>
         </div>
+      )}
+
+      {calendarsOpen && (
+        <CalendarsDialog
+          subscriptions={ics.subscriptions}
+          ready={ics.ready}
+          accounts={calendarSources.accounts}
+          calendars={calendarSources.calendars}
+          isFetching={icsEvents.isFetching || calendarSources.isPending}
+          onAdd={ics.addSubscription}
+          onRemove={ics.removeSubscription}
+          onToggle={ics.toggleSubscription}
+          onToggleServer={calendarSources.toggleVisible}
+          onRefresh={refreshCalendars}
+          onClose={() => setCalendarsOpen(false)}
+        />
+      )}
+
+      {openTask && (
+        <TaskDetailDialog
+          key={openTask.id}
+          task={openTask}
+          labels={labels}
+          today={today}
+          onClose={() => setOpenTaskId(null)}
+          onSave={saveTaskDetails}
+          onDelete={requestDeleteTask}
+        />
+      )}
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title={
+            pendingDelete.kind === "task"
+              ? "Supprimer cette tâche ?"
+              : "Supprimer cette liste ?"
+          }
+          description={
+            pendingDelete.kind === "task"
+              ? `« ${pendingDelete.label} » sera définitivement supprimée de ton planning.`
+              : `La liste « ${pendingDelete.label} » sera supprimée. Cette action est irréversible.`
+          }
+          onConfirm={confirmDelete}
+          onCancel={() => setPendingDelete(null)}
+        />
       )}
     </div>
   );
@@ -490,14 +790,25 @@ export function PlannerShell({
 function ToolbarButton({
   icon,
   children,
+  onClick,
+  pressed,
 }: {
   icon: React.ReactNode;
   children: React.ReactNode;
+  onClick?: () => void;
+  pressed?: boolean;
 }) {
   return (
     <button
       type="button"
-      className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      onClick={onClick}
+      aria-pressed={pressed}
+      className={cn(
+        "flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        pressed
+          ? "bg-muted text-foreground"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+      )}
     >
       {icon}
       <span className="hidden xl:inline">{children}</span>

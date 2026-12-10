@@ -1,6 +1,13 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Clock3, Pause } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Pause,
+  Play,
+  RotateCcw,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -35,6 +42,7 @@ export function Timebox({
   onToday,
   onSchedule,
   onAutoSchedule,
+  onOpenTask,
   className,
 }: {
   date: string;
@@ -46,10 +54,13 @@ export function Timebox({
   onToday: () => void;
   onSchedule: (id: string, date: string, start: string) => void;
   onAutoSchedule: (id: string, date: string) => void;
+  onOpenTask?: (id: string) => void;
   className?: string;
 }) {
   const [now, setNow] = useState<Date | null>(null);
   const [isOver, setIsOver] = useState(false);
+  const [remaining, setRemaining] = useState(25 * 60);
+  const [running, setRunning] = useState(false);
 
   useEffect(() => {
     const tick = () => setNow(new Date());
@@ -57,6 +68,22 @@ export function Timebox({
     const interval = window.setInterval(tick, 60_000);
     return () => window.clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    if (!running) {
+      return;
+    }
+    const interval = window.setInterval(() => {
+      setRemaining((value) => Math.max(0, value - 1));
+    }, 1_000);
+    return () => window.clearInterval(interval);
+  }, [running]);
+
+  useEffect(() => {
+    if (remaining === 0) {
+      setRunning(false);
+    }
+  }, [remaining]);
 
   const dayTasks = tasks.filter((task) => task.scheduledDate === date);
   const scheduledTasks = dayTasks.filter(
@@ -66,6 +93,8 @@ export function Timebox({
     (task) => !task.scheduledStart && !task.completed,
   );
   const dayEvents = events.filter((event) => event.date === date);
+  const allDayEvents = dayEvents.filter((event) => event.allDay);
+  const timedEvents = dayEvents.filter((event) => !event.allDay);
 
   const blocks: PlannerBlock[] = [
     ...scheduledTasks.map((task) => ({
@@ -77,7 +106,7 @@ export function Timebox({
       tone: task.label?.tone ?? ("gray" as const),
       completed: task.completed,
     })),
-    ...dayEvents.map((event) => ({
+    ...timedEvents.map((event) => ({
       kind: "event" as const,
       id: event.id,
       title: event.title,
@@ -87,6 +116,7 @@ export function Timebox({
         timeToMinutes(event.end) - timeToMinutes(event.start),
       ),
       calendar: event.calendar,
+      color: event.color,
     })),
   ]
     .filter(
@@ -183,7 +213,27 @@ export function Timebox({
           journée
         </span>
         <div className="flex min-w-0 flex-1 flex-wrap gap-1">
-          {unscheduled.length === 0 ? (
+          {allDayEvents.map((event) => (
+            <div
+              key={event.id}
+              className="flex max-w-full items-center gap-1 rounded-md border border-border/60 bg-muted/40 px-1.5 py-1 text-[10px] font-medium"
+              style={
+                event.color
+                  ? { borderLeftColor: event.color, borderLeftWidth: 3 }
+                  : undefined
+              }
+              title={`${event.title} · ${event.calendar}`}
+            >
+              <span
+                className="size-1.5 shrink-0 rounded-full bg-muted-foreground/60"
+                style={
+                  event.color ? { backgroundColor: event.color } : undefined
+                }
+              />
+              <span className="truncate text-foreground/80">{event.title}</span>
+            </div>
+          ))}
+          {allDayEvents.length === 0 && unscheduled.length === 0 ? (
             <div className="h-6 w-full rounded-md bg-[hsl(var(--today)/0.06)]" />
           ) : (
             unscheduled.map((task) => {
@@ -200,7 +250,9 @@ export function Timebox({
                     tone.text,
                   )}
                 >
-                  <span className={cn("size-1.5 shrink-0 rounded-full", tone.dot)} />
+                  <span
+                    className={cn("size-1.5 shrink-0 rounded-full", tone.dot)}
+                  />
                   <span className="truncate">{task.title}</span>
                   {task.estimatedMinutes ? (
                     <span className="shrink-0 opacity-70">
@@ -275,6 +327,8 @@ export function Timebox({
                     style={{
                       top,
                       height,
+                      borderLeftColor: block.color ?? undefined,
+                      borderLeftWidth: block.color ? 3 : undefined,
                       backgroundImage:
                         "repeating-linear-gradient(135deg, rgba(100,116,139,0.16) 0, rgba(100,116,139,0.16) 1px, transparent 1px, transparent 7px)",
                     }}
@@ -294,12 +348,15 @@ export function Timebox({
               const tone = toneStyles[block.tone];
 
               return (
-                <div
+                <button
+                  type="button"
                   key={block.id}
+                  onClick={() => onOpenTask?.(block.id)}
                   className={cn(
-                    "absolute inset-x-0 overflow-hidden rounded-lg border px-2 py-1 shadow-sm",
+                    "absolute inset-x-0 overflow-hidden rounded-lg border px-2 py-1 text-left shadow-sm transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     tone.block,
                     block.completed && "opacity-60",
+                    onOpenTask && "hover:shadow-md",
                   )}
                   style={{ top, height }}
                 >
@@ -321,7 +378,7 @@ export function Timebox({
                       {formatClockRange(block.start, block.duration)}
                     </p>
                   )}
-                </div>
+                </button>
               );
             })}
 
@@ -336,29 +393,64 @@ export function Timebox({
               </div>
             )}
 
-            {blocks.length === 0 && unscheduled.length === 0 && !isOver && (
-              <div className="absolute inset-x-2 top-8 rounded-xl border border-dashed border-border/70 bg-background/40 px-3 py-5 text-center">
-                <p className="text-[12px] font-medium">Rien de planifié.</p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  Dépose une tâche ici pour lui donner un créneau.
-                </p>
-              </div>
-            )}
+            {blocks.length === 0 &&
+              unscheduled.length === 0 &&
+              allDayEvents.length === 0 &&
+              !isOver && (
+                <div className="absolute inset-x-2 top-8 rounded-xl border border-dashed border-border/70 bg-background/40 px-3 py-5 text-center">
+                  <p className="text-[12px] font-medium">Rien de planifié.</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    Dépose une tâche ici pour lui donner un créneau.
+                  </p>
+                </div>
+              )}
           </div>
         </div>
       </div>
 
       <div className="flex shrink-0 items-center justify-between gap-2 border-t planner-line px-3 py-2.5">
-        <span className="text-[11px] leading-tight text-muted-foreground">
-          Synchronisé il y a quelques secondes
-        </span>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setRunning(false);
+              setRemaining(25 * 60);
+            }}
+            aria-label="Réinitialiser le timer"
+            title="Réinitialiser"
+            className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <RotateCcw className="size-3.5" />
+          </button>
+          <div className="flex flex-col leading-tight">
+            <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Focus
+            </span>
+            <span className="text-[13px] font-semibold tabular-nums">
+              {String(Math.floor(remaining / 60)).padStart(2, "0")}:
+              {String(remaining % 60).padStart(2, "0")}
+            </span>
+          </div>
+        </div>
         <button
           type="button"
-          aria-label="Mettre en pause"
-          title="Pause"
+          onClick={() => {
+            if (remaining === 0) {
+              setRemaining(25 * 60);
+            }
+            setRunning((value) => !value);
+          }}
+          aria-label={
+            running ? "Mettre le timer en pause" : "Démarrer le timer"
+          }
+          title={running ? "Pause" : "Démarrer"}
           className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background shadow-sm transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <Pause className="size-3.5 fill-current" />
+          {running ? (
+            <Pause className="size-3.5 fill-current" />
+          ) : (
+            <Play className="size-3.5 fill-current" />
+          )}
         </button>
       </div>
     </aside>

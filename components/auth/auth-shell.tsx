@@ -125,11 +125,17 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
         <footer className="px-6 pb-6 text-center text-xs text-muted-foreground">
           En continuant, tu acceptes nos{" "}
-          <Link href="#" className="underline underline-offset-4">
+          <Link
+            href="/terms"
+            className="underline underline-offset-4 hover:text-foreground"
+          >
             conditions
           </Link>{" "}
           et notre{" "}
-          <Link href="#" className="underline underline-offset-4">
+          <Link
+            href="/privacy"
+            className="underline underline-offset-4 hover:text-foreground"
+          >
             politique de confidentialité
           </Link>
           .
