@@ -1,8 +1,11 @@
 import { Brain, CalendarClock, CheckCircle2, Timer } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 
-import { Brand, BrandMark } from "@/components/brand";
+import { Brand } from "@/components/brand";
 import { ThemeSwitcher } from "@/components/theme-switcher";
+
+import logo from "../../assets/logo.png"
 
 const highlights = [
   {
@@ -45,23 +48,16 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         />
 
         <div className="ds-rise relative">
-          <Link href="/" className="inline-flex items-center gap-2.5">
-            <BrandMark />
-            <span className="text-lg font-semibold tracking-tight">
-              dayslot
+          <Link href="/" className="inline-flex items-center gap-1.5">
+            <Image src={logo} alt="dayslot" className="size-12" />
+            <span className="text-3xl font-semibold tracking-tight">
+              Dayslot
             </span>
           </Link>
         </div>
 
         <div className="relative flex flex-col gap-8">
           <div className="flex flex-col gap-4">
-            <span
-              className="ds-rise inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white/80"
-              style={{ animationDelay: "120ms" }}
-            >
-              <CheckCircle2 className="size-3.5 text-[#2CC5B0]" />
-              Simple par défaut. Puissant quand tu veux.
-            </span>
             <h1
               className="ds-rise max-w-md text-3xl font-semibold leading-tight tracking-tight xl:text-4xl"
               style={{ animationDelay: "200ms" }}
