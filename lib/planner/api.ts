@@ -1,5 +1,6 @@
 import { generateKeyBetween } from "fractional-indexing";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { toast } from "sonner";
 
 import type { Database } from "@/lib/supabase/database.types";
 import {
@@ -139,6 +140,7 @@ async function fetchSettings(
 export async function fetchPlannerData(
   client: Client,
   userId: string,
+  today?: string,
 ): Promise<PlannerData> {
   const [listsResult, labelsResult, tasksResult, settings] = await Promise.all([
     client.from("lists").select("*").is("deleted_at", null).order("position"),
@@ -151,14 +153,129 @@ export async function fetchPlannerData(
   if (labelsResult.error) throw labelsResult.error;
   if (tasksResult.error) throw tasksResult.error;
 
+  let taskRows = tasksResult.data;
+
+  if (today && settings.rollover_enabled) {
+    const moved = await runRollover(client, userId, today, settings);
+    if (moved > 0) {
+      const { data: refreshed } = await client
+        .from("tasks")
+        .select("*")
+        .is("deleted_at", null)
+        .order("position");
+      if (refreshed) {
+        taskRows = refreshed;
+      }
+    }
+  }
+
   const labelMap = new Map(labelsResult.data.map((row) => [row.id, row]));
 
   return {
     lists: listsResult.data,
     labels: labelsResult.data,
-    tasks: tasksResult.data.map((row) => mapTask(row, labelMap)),
+    tasks: taskRows.map((row) => mapTask(row, labelMap)),
     settings,
   };
+}
+
+const rolloverChecked = new Set<string>();
+
+/**
+ * Rolls unfinished tasks scheduled before today onto today, preserving their
+ * order, and places them at the top or bottom of the day based on settings.
+ * Runs at most once per user/day per session; the operation is idempotent.
+ */
+async function runRollover(
+  client: Client,
+  userId: string,
+  today: string,
+  settings: UserSettingsRow,
+): Promise<number> {
+  const key = `${userId}:${today}`;
+  if (rolloverChecked.has(key)) return 0;
+  rolloverChecked.add(key);
+
+  const { data: overdue, error } = await client
+    .from("tasks")
+    .select("id, position")
+    .is("deleted_at", null)
+    .is("completed_at", null)
+    .lt("scheduled_date", today)
+    .order("position");
+
+  if (error || !overdue || overdue.length === 0) return 0;
+
+  const { data: dayRows, error: dayError } = await client
+    .from("tasks")
+    .select("position")
+    .is("deleted_at", null)
+    .eq("scheduled_date", today)
+    .order("position");
+
+  if (dayError) return 0;
+
+  const dayPositions = (dayRows ?? [])
+    .map((row) => row.position)
+    .sort((a, b) => a.localeCompare(b));
+
+  const useTop = settings.rollover_position !== "bottom";
+  const assignments: { id: string; position: string }[] = [];
+
+  if (useTop) {
+    let boundary: string | null = dayPositions[0] ?? null;
+    const keys: string[] = [];
+    for (let index = overdue.length - 1; index >= 0; index -= 1) {
+      const key = generateKeyBetween(null, boundary);
+      keys.unshift(key);
+      boundary = key;
+    }
+    overdue.forEach((row, index) => {
+      assignments.push({ id: row.id, position: keys[index] });
+    });
+  } else {
+    let boundary: string | null = dayPositions.at(-1) ?? null;
+    overdue.forEach((row) => {
+      const key = generateKeyBetween(boundary, null);
+      assignments.push({ id: row.id, position: key });
+      boundary = key;
+    });
+  }
+
+  const results = await Promise.all(
+    assignments.map(({ id, position }) =>
+      client
+        .from("tasks")
+        .update({
+          scheduled_date: today,
+          scheduled_start: null,
+          scheduled_duration_minutes: null,
+          position,
+        })
+        .eq("id", id),
+    ),
+  );
+
+  const moved = results.filter((result) => !result.error).length;
+  if (moved === 0) return 0;
+
+  try {
+    await client
+      .from("profiles")
+      .update({ last_rollover_date: today })
+      .eq("id", userId);
+  } catch {
+    // Best effort: rollover already applied to tasks.
+  }
+
+  toast.info("Rollover automatique", {
+    description:
+      moved === 1
+        ? "1 tâche non terminée a été reportée à aujourd'hui."
+        : `${moved} tâches non terminées ont été reportées à aujourd'hui.`,
+  });
+
+  return moved;
 }
 
 export type CreateTaskInput = {

@@ -37,7 +37,7 @@ export function usePlanner(userId: string, today: string) {
 
   const query = useQuery({
     queryKey,
-    queryFn: () => fetchPlannerData(supabase, userId),
+    queryFn: () => fetchPlannerData(supabase, userId, today),
     staleTime: 30_000,
   });
 

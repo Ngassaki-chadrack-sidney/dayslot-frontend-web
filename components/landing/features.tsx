@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, CalendarDays, Heart, RotateCcw, Timer } from "lucide-react";
+import { CalendarDays, Heart, RotateCcw, Timer } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
@@ -24,9 +24,9 @@ const steps = [
   },
   {
     icon: Timer,
-    title: "Timer intégré",
-    text: "Lance un chrono sur n'importe quelle tâche et reste dans le flow.",
-    detail: "Un coup d'œil suffit pour voir le temps qu'il te reste.",
+    title: "Focus timer",
+    text: "Un minuteur de concentration intégré au panneau timebox : lance, pause, remets à zéro.",
+    detail: "25 minutes de focus, sans quitter ta journée.",
     Visual: TimerVisual,
   },
   {
@@ -102,8 +102,8 @@ export function Features() {
 
         <div className="grid gap-14 lg:grid-cols-2 lg:gap-16">
           <div className="hidden lg:block">
-            <div className="sticky top-24">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-border bg-card shadow-xl shadow-black/5">
+            <div className="sticky top-0 flex h-svh flex-col items-center justify-center gap-5 py-10">
+              <div className="relative aspect-[4/3] w-full max-w-[560px] overflow-hidden rounded-2xl border border-border bg-card shadow-xl shadow-black/5">
                 <AnimatePresence mode="wait">
                   <m.div
                     key={active}
@@ -118,7 +118,7 @@ export function Features() {
                 </AnimatePresence>
               </div>
 
-              <div className="mt-5 flex flex-col items-center gap-3">
+              <div className="flex flex-col items-center gap-3">
                 <p className="text-sm font-medium text-muted-foreground">
                   {steps[active].title}
                 </p>

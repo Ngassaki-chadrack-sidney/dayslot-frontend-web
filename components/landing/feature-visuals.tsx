@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, Circle } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   animate,
   useMotionValue,
@@ -159,86 +159,262 @@ export function TimerVisual() {
           animate={{ opacity: [1, 0.3, 1] }}
           transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
         />
-        En cours — Séance de sport
+        En cours — Focus 25 min
       </div>
     </div>
   );
 }
 
+type DragGeometry = {
+  dx: number;
+  dy: number;
+  cursorStart: { x: number; y: number };
+  cursorPick: { x: number; y: number };
+  cursorDrop: { x: number; y: number };
+};
+
 export function CalendarVisual() {
-  const events = [
-    { time: "09:00", label: "Réunion produit", task: false },
-    { time: "12:30", label: "Déjeuner", task: false },
-    { time: "14:00", label: "Préparer la démo", task: true },
-  ];
+  const reduce = useReducedMotion();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const chipRef = useRef<HTMLDivElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+  const [geometry, setGeometry] = useState<DragGeometry | null>(null);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const measure = () => {
+      const chip = chipRef.current;
+      const slot = slotRef.current;
+      if (!chip || !slot) return;
+
+      const stageRect = stage.getBoundingClientRect();
+      const chipRect = chip.getBoundingClientRect();
+      const slotRect = slot.getBoundingClientRect();
+      const scale = stage.offsetWidth ? stageRect.width / stage.offsetWidth : 1;
+
+      setGeometry({
+        dx: (slotRect.left - chipRect.left) / scale,
+        dy: (slotRect.top - chipRect.top) / scale,
+        cursorStart: {
+          x: stage.offsetWidth - 24,
+          y: stage.offsetHeight - 24,
+        },
+        cursorPick: {
+          x:
+            (chipRect.left - stageRect.left) / scale +
+            (chipRect.width / scale) * 0.45,
+          y:
+            (chipRect.top - stageRect.top) / scale +
+            (chipRect.height / scale) * 0.5,
+        },
+        cursorDrop: {
+          x:
+            (slotRect.left - stageRect.left) / scale +
+            (slotRect.width / scale) * 0.45,
+          y:
+            (slotRect.top - stageRect.top) / scale +
+            (slotRect.height / scale) * 0.5,
+        },
+      });
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stage);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  const times = [0, 0.1, 0.26, 0.32, 0.56, 0.66, 0.9, 1];
 
   return (
-    <div className="flex h-full gap-3">
-      <div className="flex w-[40%] flex-col gap-2 rounded-xl border border-border/70 bg-background/60 p-3">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Ma journée
-        </span>
-        <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-card px-2 py-1.5">
-          <CheckCircle2 className="size-3.5 shrink-0 text-primary" />
-          <span className="truncate text-[10px] text-muted-foreground line-through">
-            Emails
+    <div className="flex h-full flex-col gap-3">
+      <div ref={stageRef} className="relative flex min-h-0 flex-1 gap-3">
+        <div className="flex w-[42%] flex-col gap-2 self-start rounded-xl border border-border/70 bg-background/60 p-3">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Ma journée
           </span>
-        </div>
-        <div className="flex items-center gap-2 rounded-lg border border-primary/40 bg-card px-2 py-1.5 shadow-sm">
-          <Circle className="size-3.5 shrink-0 text-primary" />
-          <span className="truncate text-[10px] font-medium">Démo produit</span>
-        </div>
-        <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-card px-2 py-1.5">
-          <Circle className="size-3.5 shrink-0 text-muted-foreground/50" />
-          <span className="truncate text-[10px]">Sport</span>
-        </div>
-      </div>
+          <div className="flex h-9 items-center gap-2 rounded-lg border border-border/70 bg-card px-2">
+            <CheckCircle2 className="size-3.5 shrink-0 text-primary" />
+            <span className="truncate text-[10px] text-muted-foreground line-through">
+              Emails
+            </span>
+          </div>
 
-      <div className="relative flex-1 overflow-hidden rounded-xl border border-border/70 bg-background/60 p-3">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Calendrier
-        </span>
-        <div className="mt-2 flex flex-col gap-2">
-          {events.map((event, index) => (
+          <div className="relative h-9 rounded-lg border border-dashed border-border/80">
             <m.div
-              key={event.time}
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ ...t.base, delay: 0.15 + index * 0.15 }}
-              className={
-                event.task
-                  ? "rounded-md border border-primary/40 bg-primary/10 px-2 py-1.5"
-                  : "rounded-md bg-muted px-2 py-1.5"
+              ref={chipRef}
+              initial={false}
+              animate={
+                !geometry
+                  ? { opacity: 0 }
+                  : reduce
+                    ? { x: geometry.dx, y: geometry.dy, opacity: 1 }
+                    : {
+                        x: [
+                          0,
+                          0,
+                          0,
+                          0,
+                          geometry.dx,
+                          geometry.dx,
+                          geometry.dx,
+                          0,
+                        ],
+                        y: [
+                          0,
+                          0,
+                          0,
+                          0,
+                          geometry.dy,
+                          geometry.dy,
+                          geometry.dy,
+                          0,
+                        ],
+                        scale: [1, 1, 1, 1.04, 1.04, 1, 1, 1],
+                        opacity: [0, 1, 1, 1, 1, 1, 0, 0],
+                      }
               }
+              transition={
+                reduce
+                  ? { duration: 0 }
+                  : {
+                      duration: 7,
+                      times,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }
+              }
+              className="absolute inset-0 flex items-center gap-2 rounded-lg border border-primary/40 bg-card px-2 shadow-sm"
             >
-              <span className="block text-[9px] font-semibold text-muted-foreground">
-                {event.time}
-              </span>
-              <span
-                className={
-                  event.task
-                    ? "block truncate text-[10px] font-medium text-primary"
-                    : "block truncate text-[10px] font-medium"
-                }
-              >
-                {event.label}
+              <Circle className="size-3.5 shrink-0 text-primary" />
+              <span className="truncate text-[10px] font-medium">
+                Démo produit
               </span>
             </m.div>
-          ))}
+          </div>
+
+          <div className="flex h-9 items-center gap-2 rounded-lg border border-border/70 bg-card px-2">
+            <Circle className="size-3.5 shrink-0 text-muted-foreground/50" />
+            <span className="truncate text-[10px]">Sport</span>
+          </div>
         </div>
 
-        <div className="absolute inset-x-2 bottom-3 flex items-center gap-1.5">
-          <m.span
-            className="size-1.5 rounded-full bg-destructive"
-            animate={{ opacity: [1, 0.25, 1] }}
-            transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-          />
-          <span className="h-px flex-1 bg-destructive/50" />
-          <span className="text-[9px] font-semibold text-destructive">
-            maintenant
+        <div className="relative flex flex-1 flex-col overflow-hidden rounded-xl border border-border/70 bg-background/60 p-3">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Calendrier
           </span>
+          <div className="mt-2 flex flex-col gap-2">
+            <m.div
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ ...t.base, delay: 0.15 }}
+              className="rounded-md bg-muted px-2 py-1.5"
+            >
+              <span className="block text-[9px] font-semibold text-muted-foreground">
+                09:00
+              </span>
+              <span className="block truncate text-[10px] font-medium">
+                Réunion produit
+              </span>
+            </m.div>
+            <m.div
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ ...t.base, delay: 0.3 }}
+              className="rounded-md bg-muted px-2 py-1.5"
+            >
+              <span className="block text-[9px] font-semibold text-muted-foreground">
+                12:30
+              </span>
+              <span className="block truncate text-[10px] font-medium">
+                Déjeuner
+              </span>
+            </m.div>
+            <div
+              ref={slotRef}
+              className="h-9 rounded-md border border-dashed border-primary/40 bg-primary/5"
+            />
+          </div>
+
+          <div className="absolute inset-x-2 bottom-3 flex items-center gap-1.5">
+            <m.span
+              className="size-1.5 rounded-full bg-destructive"
+              animate={{ opacity: [1, 0.25, 1] }}
+              transition={{
+                duration: 1.6,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+            />
+            <span className="h-px flex-1 bg-destructive/50" />
+            <span className="text-[9px] font-semibold text-destructive">
+              maintenant
+            </span>
+          </div>
         </div>
+
+        {geometry && !reduce && (
+          <m.div
+            className="pointer-events-none absolute left-0 top-0 z-10"
+            initial={false}
+            animate={{
+              x: [
+                geometry.cursorStart.x,
+                geometry.cursorStart.x,
+                geometry.cursorPick.x,
+                geometry.cursorPick.x,
+                geometry.cursorDrop.x,
+                geometry.cursorDrop.x,
+                geometry.cursorStart.x,
+                geometry.cursorStart.x,
+              ],
+              y: [
+                geometry.cursorStart.y,
+                geometry.cursorStart.y,
+                geometry.cursorPick.y,
+                geometry.cursorPick.y,
+                geometry.cursorDrop.y,
+                geometry.cursorDrop.y,
+                geometry.cursorStart.y,
+                geometry.cursorStart.y,
+              ],
+              opacity: [0, 1, 1, 1, 1, 1, 0, 0],
+            }}
+            transition={{
+              duration: 7,
+              times,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="drop-shadow-md"
+            >
+              <path
+                d="M4 2.5 4 18.2l3.3-4.2 2.3 5.3 2.7-1.2-2.3-5.2H16L4 2.5Z"
+                fill="#111827"
+                stroke="#ffffff"
+                strokeWidth="1.4"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </m.div>
+        )}
       </div>
+
+      <p className="text-center text-[11px] text-muted-foreground">
+        Fais glisser une tâche dans un créneau libre.
+      </p>
     </div>
   );
 }
