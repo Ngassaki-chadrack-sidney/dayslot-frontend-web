@@ -16,6 +16,7 @@ import { ThemeSwitcher } from "@/components/theme-switcher";
 const navLinks = [
   { href: "#methode", label: "Méthode" },
   { href: "#fonctionnalites", label: "Fonctionnalités" },
+  { href: "/terms", label: "Conditions" },
 ];
 
 export default function Home() {

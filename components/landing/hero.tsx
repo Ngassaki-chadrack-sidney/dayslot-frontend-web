@@ -1,107 +1,53 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, Circle, Plus, X } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
-import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
-import { toast } from "sonner";
 
+import { HeroDemo } from "@/components/landing/hero-demo";
 import { Button } from "@/components/ui/button";
 import { fadeUp, staggerContainer, t } from "@/lib/motion";
 
-type PreviewTask = {
-  id: number;
-  title: string;
-  meta?: string;
-  done: boolean;
-};
+const DEMO_VIDEO_SRC = "";
+const DEMO_VIDEO_POSTER = "";
 
-const initialTasks: PreviewTask[] = [
-  { id: 1, title: "Répondre aux emails", meta: "15 min", done: true },
-  { id: 2, title: "Préparer la démo produit", meta: "45 min", done: false },
-  { id: 3, title: "Séance de sport", meta: "30 min", done: false },
+const calendars = [
+  {
+    name: "Google Calendar",
+    src: "/calendar/google-calendar.png",
+  },
+  {
+    name: "Apple Calendar",
+    src: "/calendar/apple-calendar.png",
+  },
 ];
 
-function parseMinutes(meta?: string) {
-  if (!meta) return 0;
-  const match = meta.match(/(\d+)\s*min/);
-  return match ? Number(match[1]) : 0;
-}
-
-function formatPill(tasks: PreviewTask[]) {
-  const remaining = tasks.filter((task) => !task.done);
-  if (remaining.length === 0) return "Journée bouclée";
-
-  const minutes = remaining.reduce(
-    (sum, task) => sum + parseMinutes(task.meta),
-    0,
-  );
-  if (minutes === 0) return `${remaining.length} à faire`;
-
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  if (hours === 0) return `${mins} min`;
-  return mins === 0 ? `${hours} h` : `${hours} h ${mins}`;
-}
-
 export function Hero() {
-  const [tasks, setTasks] = useState<PreviewTask[]>(initialTasks);
-  const [draft, setDraft] = useState("");
-  const nextId = useRef(initialTasks.length + 1);
-
-  const handleAdd = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const title = draft.trim();
-    if (!title) return;
-
-    setTasks((prev) => [...prev, { id: nextId.current++, title, done: false }]);
-    setDraft("");
-    toast.success("Tâche ajoutée", {
-      description: `« ${title} » rejoint ta journée.`,
-    });
-  };
-
-  const toggleTask = (id: number) => {
-    setTasks((prev) =>
-      prev.map((task) =>
-        task.id === id ? { ...task, done: !task.done } : task,
-      ),
-    );
-  };
-
-  const removeTask = (task: PreviewTask) => {
-    const index = tasks.findIndex((item) => item.id === task.id);
-    setTasks((prev) => prev.filter((item) => item.id !== task.id));
-    toast("Tâche retirée", {
-      description: task.title,
-      action: {
-        label: "Annuler",
-        onClick: () =>
-          setTasks((prev) => {
-            const next = [...prev];
-            next.splice(Math.min(index, next.length), 0, task);
-            return next;
-          }),
-      },
-    });
-  };
-
   return (
     <section className="relative overflow-hidden">
-      <div className="relative mx-auto grid w-full max-w-6xl items-center gap-14 px-5 pb-20 pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:pb-28 lg:pt-24">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-32 left-1/2 -z-10 h-80 w-[46rem] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="ds-drift-b pointer-events-none absolute -left-24 top-40 -z-10 size-72 rounded-full bg-[#2CC5B0]/10 blur-3xl"
+      />
+
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center px-5 pb-20 pt-16 lg:pb-28 lg:pt-24">
         <m.div
-          className="flex flex-col items-start gap-6"
+          className="flex max-w-3xl flex-col items-center gap-6 text-center"
           variants={staggerContainer(0.09, 0.05)}
           initial="hidden"
           animate="show"
         >
           <m.h1
             variants={fadeUp}
-            className="max-w-xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl"
+            className="text-balance text-4xl font-semibold leading-[1.04] tracking-tight sm:text-5xl lg:text-6xl"
           >
             Ta journée,{" "}
-            <span className="bg-gradient-to-br from-primary to-[#2CC5B0] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-br from-primary to-[#2CC5B0] bg-clip-text font-serif italic text-transparent">
               claire
             </span>{" "}
             dès le matin.
@@ -109,14 +55,16 @@ export function Hero() {
 
           <m.p
             variants={fadeUp}
-            className="max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg"
+            className="max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg"
           >
-            dayslot t&apos;aide à vider ta tête, choisir ce qui compte
-            aujourd&apos;hui et le placer dans ton agenda. Simple, gratuit, sans
-            friction.
+            Ta todo list et ton calendrier, côte à côte, avec une méthode simple
+            pour vider ta tête et choisir ce qui compte aujourd&apos;hui.
           </m.p>
 
-          <m.div variants={fadeUp} className="flex flex-col gap-3 sm:flex-row">
+          <m.div
+            variants={fadeUp}
+            className="flex flex-col gap-3 sm:flex-row"
+          >
             <Button
               asChild
               size="lg"
@@ -137,9 +85,36 @@ export function Hero() {
             </Button>
           </m.div>
 
+          <m.div
+            variants={fadeUp}
+            className="flex flex-col items-center gap-2.5"
+          >
+            <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+              Synchronisé avec
+            </span>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {calendars.map((calendar) => (
+                <span
+                  key={calendar.name}
+                  title={calendar.name}
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium shadow-sm shadow-black/5"
+                >
+                  <Image
+                    src={calendar.src}
+                    alt={calendar.name}
+                    width={18}
+                    height={18}
+                    className="size-[18px] rounded-[5px]"
+                  />
+                  {calendar.name}
+                </span>
+              ))}
+            </div>
+          </m.div>
+
           <m.p
             variants={fadeUp}
-            className="flex items-center gap-2 text-sm text-muted-foreground"
+            className="flex items-center gap-2 text-xs text-muted-foreground sm:text-sm"
           >
             <CheckCircle2 className="size-4 text-primary" />
             Aucune carte bancaire. Toutes les fonctionnalités sont gratuites.
@@ -147,111 +122,38 @@ export function Hero() {
         </m.div>
 
         <m.div
-          className="relative mx-auto w-full max-w-md"
-          initial={{ opacity: 0, y: 26, scale: 0.98 }}
+          className="relative mt-12 w-full max-w-5xl lg:mt-16"
+          initial={{ opacity: 0, y: 28, scale: 0.985 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ ...t.slow, delay: 0.2 }}
         >
-          <div className="rounded-2xl border border-border bg-card p-4 shadow-2xl shadow-black/10">
-            <div className="flex items-center justify-between px-1 pb-3">
-              <div className="flex flex-col">
-                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Aujourd&apos;hui
-                </span>
-                <span className="text-lg font-semibold tracking-tight">
-                  Ma journée
-                </span>
+          <div className="overflow-hidden rounded-[16px] border border-border/80 bg-card shadow-[0_1px_2px_rgba(30,24,18,0.06),0_16px_40px_rgba(30,24,18,0.10),0_44px_100px_rgba(30,24,18,0.12)]">
+            <div className="relative flex h-10 items-center justify-center border-b border-border/70 bg-gradient-to-b from-card to-muted/40">
+              <div className="absolute left-4 flex items-center gap-2">
+                <span className="size-3 rounded-full bg-[#FF5F57] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.12)]" />
+                <span className="size-3 rounded-full bg-[#FEBC2E] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.12)]" />
+                <span className="size-3 rounded-full bg-[#28C840] shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.12)]" />
               </div>
-              <span
-                key={formatPill(tasks)}
-                className="ds-pop rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary"
-              >
-                {formatPill(tasks)}
+              <span className="text-xs font-medium text-muted-foreground">
+                dayslot
               </span>
             </div>
 
-            <ul className="flex flex-col gap-2">
-              <AnimatePresence initial={false}>
-                {tasks.map((task) => (
-                  <m.li
-                    key={task.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{
-                      opacity: 0,
-                      height: 0,
-                      transition: { ...t.fast, duration: 0.2 },
-                    }}
-                    transition={t.base}
-                    className="overflow-hidden"
-                  >
-                    <div className="group flex items-center gap-3 rounded-xl border border-border/70 bg-background/60 px-3 py-3 transition-colors hover:border-border hover:bg-background">
-                      <button
-                        type="button"
-                        onClick={() => toggleTask(task.id)}
-                        aria-pressed={task.done}
-                        aria-label={
-                          task.done
-                            ? `Décocher « ${task.title} »`
-                            : `Cocher « ${task.title} »`
-                        }
-                        className="shrink-0 transition-transform active:scale-90"
-                      >
-                        {task.done ? (
-                          <CheckCircle2 className="size-5 text-primary" />
-                        ) : (
-                          <Circle className="size-5 text-muted-foreground/50 transition-colors group-hover:text-muted-foreground" />
-                        )}
-                      </button>
-                      <span
-                        className={
-                          task.done
-                            ? "min-w-0 flex-1 truncate text-sm text-muted-foreground line-through"
-                            : "min-w-0 flex-1 truncate text-sm font-medium"
-                        }
-                      >
-                        {task.title}
-                      </span>
-                      {task.meta && (
-                        <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                          {task.meta}
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => removeTask(task)}
-                        aria-label={`Retirer « ${task.title} »`}
-                        className="shrink-0 rounded-md p-1 text-muted-foreground opacity-0 transition-all hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
-                      >
-                        <X className="size-3.5" />
-                      </button>
-                    </div>
-                  </m.li>
-                ))}
-              </AnimatePresence>
-            </ul>
-
-            <form
-              onSubmit={handleAdd}
-              className="mt-3 flex items-center gap-2 rounded-xl border border-dashed border-border px-3 py-1.5 transition-colors focus-within:border-primary/50 focus-within:bg-background"
-            >
-              <input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                maxLength={80}
-                placeholder="Ajouter une tâche…"
-                aria-label="Ajouter une tâche à la journée"
-                className="h-9 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            {DEMO_VIDEO_SRC ? (
+              <video
+                className="aspect-[4/3] w-full object-cover sm:aspect-[16/10] lg:aspect-[1.72]"
+                src={DEMO_VIDEO_SRC}
+                poster={DEMO_VIDEO_POSTER || undefined}
+                autoPlay
+                muted
+                loop
+                playsInline
               />
-              <button
-                type="submit"
-                disabled={!draft.trim()}
-                aria-label="Ajouter la tâche"
-                className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground transition-all hover:bg-primary/90 active:scale-95 disabled:opacity-40"
-              >
-                <Plus className="size-4" />
-              </button>
-            </form>
+            ) : (
+              <div className="relative aspect-[4/3] w-full sm:aspect-[16/10] lg:aspect-[1.72]">
+                <HeroDemo />
+              </div>
+            )}
           </div>
         </m.div>
       </div>
