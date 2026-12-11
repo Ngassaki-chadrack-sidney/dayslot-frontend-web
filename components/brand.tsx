@@ -1,18 +1,19 @@
-import { CalendarCheck2 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <span
-      className={cn(
-        "inline-grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#0F9D8A] to-[#067647] text-white shadow-sm shadow-emerald-900/25",
-        className,
-      )}
-    >
-      <CalendarCheck2 className="size-5" strokeWidth={2.25} />
-    </span>
+    <Image
+      src="/logo.png"
+      alt=""
+      aria-hidden="true"
+      width={36}
+      height={36}
+      priority
+      className={cn("size-9 shrink-0 rounded-xl", className)}
+    />
   );
 }
 

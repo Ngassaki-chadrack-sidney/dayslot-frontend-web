@@ -19,6 +19,7 @@ import {
 import { useTheme } from "next-themes";
 import { useEffect, useMemo, useState } from "react";
 
+import { BrandMark } from "@/components/brand";
 import { LogoutButton } from "@/components/logout-button";
 import {
   DropdownMenu,
@@ -733,9 +734,12 @@ export function PlannerShell({
           />
           <div className="ds-rise-sm absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col border-r border-border bg-background shadow-2xl">
             <div className="flex h-14 shrink-0 items-center justify-between border-b border-border/60 px-4">
-              <span className="text-lg font-bold lowercase tracking-tight">
-                dayslot
-              </span>
+              <div className="flex items-center gap-2">
+                <BrandMark className="size-7 rounded-lg" />
+                <span className="text-lg font-bold lowercase tracking-tight">
+                  dayslot
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setDumpOpen(false)}

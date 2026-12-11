@@ -6,7 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import { HeroDemo } from "@/components/landing/hero-demo";
 import { cn } from "@/lib/utils";
 
-type VideoSources = { mp4: string; webm?: string };
+export type VideoSources = { mp4: string; webm?: string };
+
+// Vidéo de démo complète (voix + contrôles dans la modale, muette ailleurs)
+export const DEMO_VIDEO_SOURCES: VideoSources = {
+  mp4: "https://res.cloudinary.com/dji6k1cvh/video/upload/v1796972944/dayslop_video_demo_vbcp4b.mp4",
+};
 
 /* ----------------------------------------------------------------------------
  * Boucle muette en lecture automatique dans la fenêtre de l'app
@@ -18,7 +23,7 @@ export function HeroVideo({
   label,
 }: {
   sources: VideoSources;
-  poster: string;
+  poster?: string;
   label: string;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -155,7 +160,7 @@ export function DemoVideoButton({
           </button>
           <video
             ref={videoRef}
-            className="aspect-video w-full rounded-xl bg-black shadow-2xl"
+            className="h-auto w-full rounded-xl bg-black shadow-2xl"
             poster={poster}
             controls
             playsInline

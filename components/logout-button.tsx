@@ -7,6 +7,17 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export function LogoutButton() {
   const router = useRouter();
@@ -22,15 +33,34 @@ export function LogoutButton() {
   };
 
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      onClick={logout}
-      disabled={isLoading}
-      className="gap-2 text-muted-foreground hover:text-foreground w-full flex justify-start items-center"
-    >
-      <LogOut className="size-4" />
-      <span className="hidden sm:inline">Déconnexion</span>
-    </Button>
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="gap-2 text-muted-foreground hover:text-foreground w-full flex justify-start items-center"
+        >
+          <LogOut className="size-4" />
+          <span className="hidden sm:inline">Déconnexion</span>
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            Voulez-vous vraiment vous déconnecter ?
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            En procedant à la déconnexion, vous serez redirigé vers la page de
+            connexion et devrez vous reconnecter pour accéder à votre compte.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Annuler</AlertDialogCancel>
+          <AlertDialogAction onClick={logout} disabled={isLoading}>
+            {isLoading ? "Déconnexion..." : "Se déconnecter"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

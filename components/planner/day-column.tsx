@@ -164,9 +164,14 @@ export function DayColumn({
 
       <form onSubmit={submitDraft} className="shrink-0 px-3 pb-2">
         <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60 focus-within:bg-muted/60">
-          <span className="grid size-5 shrink-0 place-items-center rounded-full border border-dashed border-muted-foreground/40 text-muted-foreground">
+          <button
+            type="submit"
+            aria-label="Ajouter la tâche"
+            title="Ajouter"
+            className="grid size-5 shrink-0 place-items-center rounded-full border border-dashed border-muted-foreground/40 text-muted-foreground transition-colors hover:border-foreground/40 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <Plus className="size-3" />
-          </span>
+          </button>
           <input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}

@@ -2,30 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Newsreader } from "next/font/google";
 import * as m from "motion/react-m";
 
-import { DemoVideoButton, HeroVideo } from "@/components/landing/hero-video";
+import {
+  DEMO_VIDEO_SOURCES,
+  DemoVideoButton,
+  HeroVideo,
+} from "@/components/landing/hero-video";
 import { Button } from "@/components/ui/button";
 import { fadeUp, staggerContainer, t } from "@/lib/motion";
-
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  axes: ["opsz"],
-});
-
-// Boucle muette de l'app (screen recording 16:10, 10 à 20 s, sans son)
-const HERO_LOOP = {
-  sources: { webm: "/videos/hero-loop.webm", mp4: "/videos/hero-loop.mp4" },
-  poster: "/videos/hero-poster.jpg",
-};
-
-// Vidéo complète avec voix, ouverte dans la modale « Voir la démo »
-const DEMO_VIDEO = {
-  sources: { mp4: "/videos/demo.mp4" },
-  poster: "/videos/demo-poster.jpg",
-};
 
 const calendars = [
   { name: "Google Calendar", src: "/calendar/google-calendar.png" },
@@ -44,7 +29,6 @@ export function Hero() {
         >
           <m.h1
             variants={fadeUp}
-            // className={`${newsreader.className} text-balance text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl`}
             className="text-balance text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl"
           >
             <span className="block">Le planner des gens qui ont</span>
@@ -114,17 +98,15 @@ export function Hero() {
                 dayslot
               </span>
               <DemoVideoButton
-                sources={DEMO_VIDEO.sources}
-                poster={DEMO_VIDEO.poster}
+                sources={DEMO_VIDEO_SOURCES}
                 className="absolute right-3"
               />
             </div>
 
-            <div className="relative aspect-[16/10] w-full">
+            <div className="relative aspect-[1918/880] w-full">
               <HeroVideo
-                sources={HERO_LOOP.sources}
-                poster={HERO_LOOP.poster}
-                label="Aperçu de dayslot : Brain dump, journée et timebox côte à côte"
+                sources={DEMO_VIDEO_SOURCES}
+                label="Démo de dayslot : Brain dump, journée et timebox côte à côte"
               />
             </div>
           </div>

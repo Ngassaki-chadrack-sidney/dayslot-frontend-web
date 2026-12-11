@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { BrandMark } from "@/components/brand";
 import { cn } from "@/lib/utils";
 
 import { formatClock, formatDuration, toneStyles } from "./planner-data";
@@ -98,6 +99,7 @@ export function PlannerSidebar({
     >
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-3">
         <div className="flex items-center gap-2.5">
+          <BrandMark className="size-7 rounded-lg" />
           <span className="pl-1 text-[22px] font-bold lowercase tracking-tight text-foreground">
             dayslot
           </span>
@@ -149,9 +151,14 @@ export function PlannerSidebar({
               <>
                 <form onSubmit={submit}>
                   <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60 focus-within:bg-muted/60">
-                    <span className="grid size-5 shrink-0 place-items-center rounded-full border border-dashed border-muted-foreground/40 text-muted-foreground">
+                    <button
+                      type="submit"
+                      aria-label="Ajouter la tâche au Brain dump"
+                      title="Ajouter"
+                      className="grid size-5 shrink-0 place-items-center rounded-full border border-dashed border-muted-foreground/40 text-muted-foreground transition-colors hover:border-foreground/40 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
                       <Plus className="size-3" />
-                    </span>
+                    </button>
                     <input
                       value={draft}
                       onChange={(event) => setDraft(event.target.value)}
@@ -357,9 +364,14 @@ export function PlannerSidebar({
 
             <form onSubmit={submitList} className="mt-2">
               <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60 focus-within:bg-muted/60">
-                <span className="grid size-5 shrink-0 place-items-center rounded-full border border-dashed border-muted-foreground/40 text-muted-foreground">
+                <button
+                  type="submit"
+                  aria-label="Créer la liste"
+                  title="Créer la liste"
+                  className="grid size-5 shrink-0 place-items-center rounded-full border border-dashed border-muted-foreground/40 text-muted-foreground transition-colors hover:border-foreground/40 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
                   <Plus className="size-3" />
-                </span>
+                </button>
                 <input
                   value={listDraft}
                   onChange={(event) => setListDraft(event.target.value)}

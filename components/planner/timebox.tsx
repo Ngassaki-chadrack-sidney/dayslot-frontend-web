@@ -8,8 +8,9 @@ import {
   Play,
   RotateCcw,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 import {
@@ -31,6 +32,35 @@ const hours = Array.from(
   { length: TIMEBOX_END - TIMEBOX_START + 1 },
   (_, index) => TIMEBOX_START + index,
 );
+
+const TIMELINE_TOP_OFFSET = 8;
+const DEFAULT_FOCUS_SECONDS = 25 * 60;
+const MAX_FOCUS_MINUTES = 999;
+const FOCUS_PRESETS = [5, 15, 25, 45, 60];
+
+function clampFocusSeconds(minutes: number, seconds: number) {
+  const safeMinutes = Math.min(
+    MAX_FOCUS_MINUTES,
+    Math.max(0, Number.isFinite(minutes) ? Math.floor(minutes) : 0),
+  );
+  const safeSeconds = Math.min(
+    59,
+    Math.max(0, Number.isFinite(seconds) ? Math.floor(seconds) : 0),
+  );
+  return safeMinutes * 60 + safeSeconds;
+}
+
+function splitFocusSeconds(total: number) {
+  return {
+    minutes: Math.floor(total / 60),
+    seconds: total % 60,
+  };
+}
+
+function formatFocusClock(total: number) {
+  const { minutes, seconds } = splitFocusSeconds(Math.max(0, total));
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
 
 export function Timebox({
   date,
@@ -59,8 +89,21 @@ export function Timebox({
 }) {
   const [now, setNow] = useState<Date | null>(null);
   const [isOver, setIsOver] = useState(false);
-  const [remaining, setRemaining] = useState(25 * 60);
+  const [duration, setDuration] = useState(DEFAULT_FOCUS_SECONDS);
+  const [remaining, setRemaining] = useState(DEFAULT_FOCUS_SECONDS);
   const [running, setRunning] = useState(false);
+  const [editingDuration, setEditingDuration] = useState(false);
+  const [minutesInput, setMinutesInput] = useState("25");
+  const [secondsInput, setSecondsInput] = useState("00");
+  const blockDragRef = useRef(false);
+  const alarmRef = useRef<HTMLAudioElement | null>(null);
+
+  function stopAlarm() {
+    const alarm = alarmRef.current;
+    if (!alarm) return;
+    alarm.pause();
+    alarm.currentTime = 0;
+  }
 
   useEffect(() => {
     const tick = () => setNow(new Date());
@@ -80,9 +123,16 @@ export function Timebox({
   }, [running]);
 
   useEffect(() => {
-    if (remaining === 0) {
-      setRunning(false);
+    if (remaining !== 0) {
+      return;
     }
+    setRunning(false);
+    const alarm = alarmRef.current;
+    if (!alarm) {
+      return;
+    }
+    alarm.currentTime = 0;
+    alarm.play().catch(() => {});
   }, [remaining]);
 
   const dayTasks = tasks.filter((task) => task.scheduledDate === date);
@@ -133,6 +183,36 @@ export function Timebox({
       : null;
   const showNow = nowTop !== null && nowTop >= 0 && nowTop <= totalHeight;
 
+  function openDurationEditor() {
+    stopAlarm();
+    const { minutes, seconds } = splitFocusSeconds(duration);
+    setMinutesInput(String(minutes));
+    setSecondsInput(String(seconds).padStart(2, "0"));
+    setRunning(false);
+    setEditingDuration(true);
+  }
+
+  function applyDuration(nextDuration: number) {
+    if (nextDuration <= 0) {
+      return;
+    }
+    stopAlarm();
+    setDuration(nextDuration);
+    setRemaining(nextDuration);
+    setRunning(false);
+    setEditingDuration(false);
+  }
+
+  function handleDurationSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    applyDuration(
+      clampFocusSeconds(
+        Number.parseInt(minutesInput || "0", 10),
+        Number.parseInt(secondsInput || "0", 10),
+      ),
+    );
+  }
+
   function handleDrop(event: React.DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setIsOver(false);
@@ -142,7 +222,7 @@ export function Timebox({
     }
 
     const rect = event.currentTarget.getBoundingClientRect();
-    const offset = event.clientY - rect.top;
+    const offset = event.clientY - rect.top - TIMELINE_TOP_OFFSET;
     const snapped = Math.round(((offset / PIXELS_PER_HOUR) * 60) / 15) * 15;
     const minutes = Math.min(
       Math.max(TIMEBOX_START * 60 + snapped, TIMEBOX_START * 60),
@@ -302,7 +382,7 @@ export function Timebox({
 
           <div
             className={cn(
-              "absolute inset-y-0 left-11 right-2 top-2 rounded-lg transition-colors",
+              "absolute bottom-0 left-11 right-2 top-2 rounded-lg transition-colors",
               isOver && "bg-primary/[0.05] ring-1 ring-primary/25",
             )}
           >
@@ -351,9 +431,27 @@ export function Timebox({
                 <button
                   type="button"
                   key={block.id}
-                  onClick={() => onOpenTask?.(block.id)}
+                  draggable
+                  onClick={() => {
+                    if (blockDragRef.current) {
+                      blockDragRef.current = false;
+                      return;
+                    }
+                    onOpenTask?.(block.id);
+                  }}
+                  onDragStart={(event) => {
+                    blockDragRef.current = true;
+                    event.dataTransfer.setData("text/plain", block.id);
+                    event.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragEnd={() => {
+                    window.setTimeout(() => {
+                      blockDragRef.current = false;
+                    }, 0);
+                  }}
+                  title="Glisser pour déplacer"
                   className={cn(
-                    "absolute inset-x-0 overflow-hidden rounded-lg border px-2 py-1 text-left shadow-sm transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "absolute inset-x-0 cursor-grab overflow-hidden rounded-lg border px-2 py-1 text-left shadow-sm transition-shadow active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     tone.block,
                     block.completed && "opacity-60",
                     onOpenTask && "hover:shadow-md",
@@ -409,12 +507,102 @@ export function Timebox({
       </div>
 
       <div className="flex shrink-0 items-center justify-between gap-2 border-t planner-line px-3 py-2.5">
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="relative flex min-w-0 items-center gap-1.5">
+          {editingDuration && (
+            <>
+              <button
+                type="button"
+                aria-label="Fermer le réglage du timer"
+                tabIndex={-1}
+                onClick={() => setEditingDuration(false)}
+                className="fixed inset-0 z-40 cursor-default"
+              />
+              <form
+                onSubmit={handleDurationSubmit}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    setEditingDuration(false);
+                  }
+                }}
+                className="absolute bottom-full left-0 z-50 mb-2 w-60 rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg"
+              >
+                <p className="text-[11px] font-semibold">Durée du focus</p>
+                <div className="mt-2 flex items-end gap-1.5">
+                  <label className="flex-1">
+                    <span className="text-[10px] font-medium text-muted-foreground">
+                      Minutes
+                    </span>
+                    <Input
+                      autoFocus
+                      inputMode="numeric"
+                      value={minutesInput}
+                      onChange={(event) =>
+                        setMinutesInput(
+                          event.target.value.replace(/\D/g, "").slice(0, 3),
+                        )
+                      }
+                      className="mt-1 h-8 px-2 text-center text-[13px] tabular-nums"
+                    />
+                  </label>
+                  <span className="pb-1.5 text-[13px] text-muted-foreground">
+                    :
+                  </span>
+                  <label className="w-16">
+                    <span className="text-[10px] font-medium text-muted-foreground">
+                      Secondes
+                    </span>
+                    <Input
+                      inputMode="numeric"
+                      value={secondsInput}
+                      onChange={(event) =>
+                        setSecondsInput(
+                          event.target.value.replace(/\D/g, "").slice(0, 2),
+                        )
+                      }
+                      className="mt-1 h-8 px-2 text-center text-[13px] tabular-nums"
+                    />
+                  </label>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {FOCUS_PRESETS.map((minutes) => (
+                    <button
+                      key={minutes}
+                      type="button"
+                      onClick={() => applyDuration(minutes * 60)}
+                      className={cn(
+                        "rounded-md border border-border/70 px-2 py-1 text-[11px] font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        duration === minutes * 60 &&
+                          "border-primary/40 bg-primary/10 text-primary",
+                      )}
+                    >
+                      {minutes} min
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-2.5 flex items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setEditingDuration(false)}
+                    className="rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-md bg-foreground px-2.5 py-1 text-[11px] font-semibold text-background transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Valider
+                  </button>
+                </div>
+              </form>
+            </>
+          )}
           <button
             type="button"
             onClick={() => {
+              stopAlarm();
               setRunning(false);
-              setRemaining(25 * 60);
+              setRemaining(duration);
             }}
             aria-label="Réinitialiser le timer"
             title="Réinitialiser"
@@ -422,21 +610,27 @@ export function Timebox({
           >
             <RotateCcw className="size-3.5" />
           </button>
-          <div className="flex flex-col leading-tight">
+          <button
+            type="button"
+            onClick={openDurationEditor}
+            aria-label="Modifier la durée du timer"
+            title="Modifier la durée"
+            className="flex min-w-0 flex-col items-start rounded-md px-1 py-0.5 text-left leading-tight transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
               Focus
             </span>
             <span className="text-[13px] font-semibold tabular-nums">
-              {String(Math.floor(remaining / 60)).padStart(2, "0")}:
-              {String(remaining % 60).padStart(2, "0")}
+              {formatFocusClock(remaining)}
             </span>
-          </div>
+          </button>
         </div>
         <button
           type="button"
           onClick={() => {
+            stopAlarm();
             if (remaining === 0) {
-              setRemaining(25 * 60);
+              setRemaining(duration);
             }
             setRunning((value) => !value);
           }}
@@ -453,6 +647,14 @@ export function Timebox({
           )}
         </button>
       </div>
+
+      <audio
+        ref={alarmRef}
+        src="/sounds/alarm.wav"
+        preload="auto"
+        className="hidden"
+        aria-hidden="true"
+      />
     </aside>
   );
 }

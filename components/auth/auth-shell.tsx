@@ -1,10 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { Brand } from "@/components/brand";
 import { ThemeSwitcher } from "@/components/theme-switcher";
-
-import ogImage from "../../app/opengraph-image.png";
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
@@ -43,18 +40,14 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         </footer>
       </div>
 
-      <aside className="relative hidden overflow-hidden lg:block">
-        <Image
-          src={ogImage}
-          alt=""
-          fill
-          sizes="(min-width: 1024px) 50vw, 0px"
-          className="object-cover"
-          priority
+      <aside className="relative hidden overflow-hidden bg-[#0A211D] lg:block">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(120%_120%_at_15%_10%,#0F9D8A_0%,rgba(15,157,138,0.25)_38%,rgba(10,33,29,0)_62%)]"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#0A211D]/80 via-[#0A211D]/15 to-transparent"
+          className="absolute inset-0 bg-gradient-to-t from-[#071814] via-[#0A211D]/30 to-transparent"
         />
         <div
           aria-hidden="true"
