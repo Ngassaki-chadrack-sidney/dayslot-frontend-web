@@ -8,6 +8,7 @@ export type LabelRow = Database["public"]["Tables"]["labels"]["Row"];
 export type SubtaskRow = Database["public"]["Tables"]["subtasks"]["Row"];
 export type UserSettingsRow =
   Database["public"]["Tables"]["user_settings"]["Row"];
+export type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
 export type CalendarAccountRow =
   Database["public"]["Tables"]["calendar_accounts"]["Row"];
 export type CalendarRow = Database["public"]["Tables"]["calendars"]["Row"];
@@ -103,4 +104,5 @@ export type PlannerData = {
   labels: LabelRow[];
   tasks: Task[];
   settings: UserSettingsRow;
+  profile: ProfileRow;
 };

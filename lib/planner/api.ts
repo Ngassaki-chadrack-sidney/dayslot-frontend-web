@@ -19,6 +19,7 @@ import type {
   ListRow,
   PlannerData,
   Priority,
+  ProfileRow,
   Task,
   TaskList,
   TaskRow,
@@ -106,6 +107,37 @@ export function nextPosition(items: { position: string }[]): string {
   return generateKeyBetween(last?.position ?? null, null);
 }
 
+async function fetchProfile(
+  client: Client,
+  userId: string,
+): Promise<ProfileRow> {
+  const { data, error } = await client
+    .from("profiles")
+    .select("*")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  if (data) {
+    return data;
+  }
+
+  const { data: created, error: createError } = await client
+    .from("profiles")
+    .insert({ id: userId })
+    .select("*")
+    .single();
+
+  if (createError) {
+    throw createError;
+  }
+
+  return created;
+}
+
 async function fetchSettings(
   client: Client,
   userId: string,
@@ -142,12 +174,14 @@ export async function fetchPlannerData(
   userId: string,
   today?: string,
 ): Promise<PlannerData> {
-  const [listsResult, labelsResult, tasksResult, settings] = await Promise.all([
-    client.from("lists").select("*").is("deleted_at", null).order("position"),
-    client.from("labels").select("*").is("deleted_at", null).order("name"),
-    client.from("tasks").select("*").is("deleted_at", null).order("position"),
-    fetchSettings(client, userId),
-  ]);
+  const [listsResult, labelsResult, tasksResult, settings, profile] =
+    await Promise.all([
+      client.from("lists").select("*").is("deleted_at", null).order("position"),
+      client.from("labels").select("*").is("deleted_at", null).order("name"),
+      client.from("tasks").select("*").is("deleted_at", null).order("position"),
+      fetchSettings(client, userId),
+      fetchProfile(client, userId),
+    ]);
 
   if (listsResult.error) throw listsResult.error;
   if (labelsResult.error) throw labelsResult.error;
@@ -176,6 +210,7 @@ export async function fetchPlannerData(
     labels: labelsResult.data,
     tasks: taskRows.map((row) => mapTask(row, labelMap)),
     settings,
+    profile,
   };
 }
 
@@ -438,6 +473,21 @@ export async function updateSettings(
     .from("user_settings")
     .update(patch)
     .eq("user_id", userId);
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function updateProfile(
+  client: Client,
+  userId: string,
+  patch: Database["public"]["Tables"]["profiles"]["Update"],
+) {
+  const { error } = await client
+    .from("profiles")
+    .update(patch)
+    .eq("id", userId);
 
   if (error) {
     throw error;

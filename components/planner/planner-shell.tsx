@@ -6,12 +6,12 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Laptop,
   ListChecks,
   ListTodo,
   Moon,
   PanelLeft,
   Search,
+  Settings,
   SlidersHorizontal,
   Sun,
   X,
@@ -24,6 +24,7 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -55,6 +56,7 @@ import {
   weekdayShort,
 } from "./planner-data";
 import { PlannerSidebar } from "./planner-sidebar";
+import { SettingsDialog } from "./settings-dialog";
 import type { Priority, Task } from "./planner-types";
 import { TaskDetailDialog } from "./task-detail-dialog";
 import { Timebox } from "./timebox";
@@ -62,16 +64,20 @@ import { Timebox } from "./timebox";
 export function PlannerShell({
   userId,
   userName,
+  userEmail,
   today,
 }: {
   userId: string;
   userName: string;
+  userEmail: string;
   today: string;
 }) {
   const {
     tasks,
     lists,
     labels,
+    settings,
+    profile,
     brainDumpId,
     isPending,
     error,
@@ -86,6 +92,7 @@ export function PlannerShell({
     saveTaskDetails,
     createList,
     deleteList,
+    saveAccountSettings,
   } = usePlanner(userId, today);
 
   const [boardStart, setBoardStart] = useState(today);
@@ -94,6 +101,7 @@ export function PlannerShell({
   const [dumpOpen, setDumpOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [calendarsOpen, setCalendarsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -286,7 +294,7 @@ export function PlannerShell({
   }
 
   const sidebarProps = {
-    userName,
+    userName: profile?.full_name?.trim() || userName,
     tasks: filteredTasks,
     lists,
     brainDumpId,
@@ -439,7 +447,10 @@ export function PlannerShell({
               >
                 Tâches
               </ToolbarButton>
-              <UserMenu userName={userName} />
+              <UserMenu
+                userName={profile?.full_name?.trim() || userName}
+                onOpenSettings={() => setSettingsOpen(true)}
+              />
             </div>
           </div>
 
@@ -542,7 +553,10 @@ export function PlannerShell({
                 <ChevronRight className="size-4" />
               </button>
             </div>
-            <UserMenu userName={userName} />
+            <UserMenu
+              userName={profile?.full_name?.trim() || userName}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
           </div>
 
           {/* Mobile day strip + view switch */}
@@ -755,6 +769,16 @@ export function PlannerShell({
         />
       )}
 
+      {settingsOpen && profile && settings && (
+        <SettingsDialog
+          email={userEmail}
+          profile={profile}
+          settings={settings}
+          onSave={saveAccountSettings}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
       {openTask && (
         <TaskDetailDialog
           key={openTask.id}
@@ -816,13 +840,25 @@ function ToolbarButton({
   );
 }
 
-function UserMenu({ userName }: { userName: string }) {
+function UserMenu({
+  userName,
+  onOpenSettings,
+}: {
+  userName: string;
+  onOpenSettings: () => void;
+}) {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (mounted && theme === "system") {
+      setTheme("light");
+    }
+  }, [mounted, setTheme, theme]);
 
   const initial = userName.charAt(0).toUpperCase();
 
@@ -843,6 +879,11 @@ function UserMenu({ userName }: { userName: string }) {
           <span className="text-foreground">{userName}</span>
         </div>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onOpenSettings} className="gap-2">
+          <Settings className="size-4 text-muted-foreground" />
+          Paramètres
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         {mounted && (
           <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
             <DropdownMenuRadioItem value="light" className="gap-2">
@@ -850,9 +891,6 @@ function UserMenu({ userName }: { userName: string }) {
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="dark" className="gap-2">
               <Moon className="size-4 text-muted-foreground" /> Sombre
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="system" className="gap-2">
-              <Laptop className="size-4 text-muted-foreground" /> Système
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         )}

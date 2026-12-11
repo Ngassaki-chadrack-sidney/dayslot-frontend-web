@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { dateAndTimeToIso } from "@/components/planner/planner-data";
 import { createClient } from "@/lib/supabase/client";
+import type { Database } from "@/lib/supabase/database.types";
 
 import {
   createList as createListRow,
@@ -19,6 +20,8 @@ import {
   setTaskCompleted,
   softDeleteList,
   softDeleteTask,
+  updateProfile as updateProfileRow,
+  updateSettings as updateSettingsRow,
   updateTask as updateTaskRow,
 } from "./api";
 import type { PlannerData, Task, TaskDetails, TaskUpdate } from "./types";
@@ -421,11 +424,31 @@ export function usePlanner(userId: string, today: string) {
     }
   }
 
+  async function saveAccountSettings(
+    profilePatch: Database["public"]["Tables"]["profiles"]["Update"],
+    settingsPatch: Database["public"]["Tables"]["user_settings"]["Update"],
+  ) {
+    try {
+      await Promise.all([
+        updateProfileRow(supabase, userId, profilePatch),
+        updateSettingsRow(supabase, userId, settingsPatch),
+      ]);
+      await queryClient.invalidateQueries({ queryKey });
+      toast.success("Paramètres enregistrés");
+    } catch (error) {
+      toast.error("Impossible d'enregistrer les paramètres", {
+        description: errorMessage(error),
+      });
+      throw error;
+    }
+  }
+
   return {
     tasks: data?.tasks ?? [],
     lists,
     labels: data?.labels ?? [],
     settings: data?.settings,
+    profile: data?.profile,
     brainDumpId,
     isPending: query.isPending,
     error: query.error,
@@ -441,5 +464,6 @@ export function usePlanner(userId: string, today: string) {
     saveTaskDetails,
     createList,
     deleteList,
+    saveAccountSettings,
   };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, Play } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import * as m from "motion/react-m";
@@ -9,8 +9,8 @@ import { HeroDemo } from "@/components/landing/hero-demo";
 import { Button } from "@/components/ui/button";
 import { fadeUp, staggerContainer, t } from "@/lib/motion";
 
-const DEMO_VIDEO_SRC = "";
-const DEMO_VIDEO_POSTER = "";
+const DEMO_VIDEO_URL =
+  "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4";
 
 const calendars = [
   {
@@ -137,23 +137,21 @@ export function Hero() {
               <span className="text-xs font-medium text-muted-foreground">
                 dayslot
               </span>
+              <a
+                href={DEMO_VIDEO_URL}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Voir la démo en vidéo"
+                className="absolute right-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Play className="size-3 fill-current" />
+                <span className="hidden sm:inline">Voir la démo</span>
+              </a>
             </div>
 
-            {DEMO_VIDEO_SRC ? (
-              <video
-                className="aspect-[4/3] w-full object-cover sm:aspect-[16/10] lg:aspect-[1.72]"
-                src={DEMO_VIDEO_SRC}
-                poster={DEMO_VIDEO_POSTER || undefined}
-                autoPlay
-                muted
-                loop
-                playsInline
-              />
-            ) : (
-              <div className="relative aspect-[4/3] w-full sm:aspect-[16/10] lg:aspect-[1.72]">
-                <HeroDemo />
-              </div>
-            )}
+            <div className="relative aspect-[4/3] w-full sm:aspect-[16/10] lg:aspect-[1.72]">
+              <HeroDemo />
+            </div>
           </div>
         </m.div>
       </div>

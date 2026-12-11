@@ -39,6 +39,7 @@ async function PlannerPage() {
     <PlannerShell
       userId={userId}
       userName={displayName(email)}
+      userEmail={email ?? ""}
       today={toDateKey(new Date())}
     />
   );
