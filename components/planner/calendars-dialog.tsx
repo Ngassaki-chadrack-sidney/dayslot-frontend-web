@@ -4,9 +4,11 @@ import {
   CalendarDays,
   Globe2,
   Link2,
+  Loader2,
   Plus,
   RefreshCw,
   Trash2,
+  Unlink,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -32,6 +34,24 @@ const PROVIDER_DOT: Record<IcsProvider, string> = {
   other: "bg-violet-500",
 };
 
+const ACCOUNT_STATUS_LABEL: Record<string, string> = {
+  active: "Connecté",
+  needs_reauth: "À reconnecter",
+  error: "Erreur de synchro",
+};
+
+function formatLastSync(value: string | null) {
+  if (!value) return "jamais synchronisé";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "jamais synchronisé";
+  return `synchro ${date.toLocaleString("fr-FR", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  })}`;
+}
+
 export function CalendarsDialog({
   subscriptions,
   ready,
@@ -43,6 +63,10 @@ export function CalendarsDialog({
   onToggle,
   onToggleServer,
   onRefresh,
+  onConnectGoogle,
+  onSyncGoogle,
+  onDisconnectGoogle,
+  onSetWriteTarget,
   onClose,
 }: {
   subscriptions: IcsSubscription[];
@@ -55,15 +79,39 @@ export function CalendarsDialog({
   onToggle: (id: string, visible: boolean) => void;
   onToggleServer: (id: string, visible: boolean) => void;
   onRefresh: () => void;
+  onConnectGoogle: () => Promise<void>;
+  onSyncGoogle: () => Promise<void>;
+  onDisconnectGoogle: (accountId: string) => Promise<void>;
+  onSetWriteTarget: (
+    accountId: string,
+    calendarId: string | null,
+  ) => Promise<void>;
   onClose: () => void;
 }) {
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [provider, setProvider] = useState<IcsProvider>("google");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [pendingDisconnect, setPendingDisconnect] =
+    useState<CalendarAccountRow | null>(null);
   const [pendingRemove, setPendingRemove] = useState<IcsSubscription | null>(
     null,
   );
+
+  const googleAccounts = accounts.filter(
+    (account) => account.provider === "google",
+  );
+
+  async function run(key: string, action: () => Promise<void>) {
+    if (busy) return;
+    setBusy(key);
+    try {
+      await action();
+    } finally {
+      setBusy(null);
+    }
+  }
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -129,21 +177,112 @@ export function CalendarsDialog({
 
         <div className="planner-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
           <section className="flex flex-col gap-2">
+            <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+              <CalendarDays className="size-3.5" />
+              Google Calendar
+            </h3>
+
+            {googleAccounts.map((account) => (
+              <div
+                key={account.id}
+                className="flex items-center gap-2 rounded-lg border border-border/70 bg-card px-2.5 py-2"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-medium">
+                    {account.external_account}
+                  </p>
+                  <p
+                    className={cn(
+                      "truncate text-[11px]",
+                      account.status === "active"
+                        ? "text-muted-foreground"
+                        : "text-destructive",
+                    )}
+                  >
+                    {ACCOUNT_STATUS_LABEL[account.status] ?? account.status} ·{" "}
+                    {formatLastSync(account.last_synced_at)}
+                  </p>
+                </div>
+
+                {account.status !== "active" && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busy !== null}
+                    onClick={() => run("connect", onConnectGoogle)}
+                  >
+                    Reconnecter
+                  </Button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setPendingDisconnect(account)}
+                  disabled={busy !== null}
+                  aria-label={`Déconnecter ${account.external_account}`}
+                  className="grid size-7 place-items-center rounded-md text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                >
+                  <Unlink className="size-3.5" />
+                </button>
+              </div>
+            ))}
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                disabled={busy !== null}
+                onClick={() => run("connect", onConnectGoogle)}
+                className="flex items-center gap-1.5 w-full"
+              >
+                {busy === "connect" ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Plus className="size-3.5" />
+                )}
+                {googleAccounts.length > 0
+                  ? "Ajouter un compte Google"
+                  : "Connecter Google Calendar"}
+              </Button>
+
+              {googleAccounts.length > 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={busy !== null}
+                  onClick={() => run("sync", onSyncGoogle)}
+                  className="flex items-center gap-1.5 w-full"
+                >
+                  <RefreshCw
+                    className={cn(
+                      "size-3.5",
+                      busy === "sync" && "animate-spin",
+                    )}
+                  />
+                  Synchroniser
+                </Button>
+              )}
+            </div>
+          </section>
+
+          <section className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                 <Link2 className="size-3.5" />
                 Liens iCal (Google / Apple)
               </h3>
-              <button
+              <Button
                 type="button"
                 onClick={onRefresh}
                 aria-label="Actualiser"
-                className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                variant={"ghost"}
               >
                 <RefreshCw
                   className={cn("size-3.5", isFetching && "animate-spin")}
                 />
-              </button>
+              </Button>
             </div>
 
             {ready && subscriptions.length === 0 ? (
@@ -200,14 +339,15 @@ export function CalendarsDialog({
                     />
                   </button>
 
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setPendingRemove(subscription)}
                     aria-label={`Supprimer ${subscription.name}`}
-                    className="grid size-7 place-items-center rounded-md text-muted-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    variant={"destructive"}
+                    className="size-7"
                   >
                     <Trash2 className="size-3.5" />
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -280,7 +420,11 @@ export function CalendarsDialog({
                 </p>
               )}
 
-              <Button type="submit" size="sm" className="self-start">
+              <Button
+                type="submit"
+                size="sm"
+                className="flex items-center gap-1.5 w-full"
+              >
                 <Plus className="size-3.5" />
                 Connecter
               </Button>
@@ -324,6 +468,34 @@ export function CalendarsDialog({
                   </span>
                   <button
                     type="button"
+                    disabled={busy !== null}
+                    aria-pressed={calendar.write_back}
+                    title="Écrire mes tâches planifiées dans ce calendrier"
+                    onClick={() =>
+                      run(`write:${calendar.id}`, () =>
+                        onSetWriteTarget(
+                          calendar.account_id,
+                          calendar.write_back ? null : calendar.id,
+                        ),
+                      )
+                    }
+                    className={cn(
+                      "shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                      calendar.write_back
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border text-muted-foreground hover:bg-muted",
+                    )}
+                  >
+                    {busy === `write:${calendar.id}` ? (
+                      <Loader2 className="size-3 animate-spin" />
+                    ) : calendar.write_back ? (
+                      "Écriture activée"
+                    ) : (
+                      "Écrire ici"
+                    )}
+                  </button>
+                  <button
+                    type="button"
                     role="switch"
                     aria-checked={calendar.visible}
                     aria-label={`Afficher ${calendar.name}`}
@@ -348,6 +520,19 @@ export function CalendarsDialog({
           ) : null}
         </div>
       </div>
+
+      {pendingDisconnect && (
+        <ConfirmDialog
+          title="Déconnecter ce compte Google ?"
+          description={`Le compte « ${pendingDisconnect.external_account} » et ses événements synchronisés seront retirés de dayslot. Les événements déjà créés dans Google par dayslot y restent.`}
+          onConfirm={() => {
+            const account = pendingDisconnect;
+            setPendingDisconnect(null);
+            void run("disconnect", () => onDisconnectGoogle(account.id));
+          }}
+          onCancel={() => setPendingDisconnect(null)}
+        />
+      )}
 
       {pendingRemove && (
         <ConfirmDialog

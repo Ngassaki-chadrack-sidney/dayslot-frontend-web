@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 
 import { BrandMark } from "@/components/brand";
 import { LogoutButton } from "@/components/logout-button";
@@ -32,6 +33,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { describeCalendarError } from "@/lib/planner/google-calendar";
 import {
   useCalendarSources,
   useIcsEvents,
@@ -264,8 +266,102 @@ export function PlannerShell({
   }
 
   async function refreshCalendars() {
-    await Promise.all([calendarSources.refetch(), icsEvents.refetch()]);
+    const hasGoogle = calendarSources.accounts.some(
+      (account) => account.provider === "google",
+    );
+    // La synchro Google recharge elle-même les sources une fois terminée.
+    await Promise.all([
+      hasGoogle ? syncGoogle() : calendarSources.refetch(),
+      icsEvents.refetch(),
+    ]);
   }
+
+  function reportCalendarError(error: unknown) {
+    toast.error(
+      describeCalendarError(error instanceof Error ? error.message : null),
+    );
+  }
+
+  async function connectGoogle() {
+    try {
+      await calendarSources.connectGoogle();
+    } catch (error) {
+      reportCalendarError(error);
+    }
+  }
+
+  async function syncGoogle() {
+    try {
+      const result = await calendarSources.syncGoogle();
+      if (result.errors.length > 0) {
+        toast.error(describeCalendarError(result.errors[0].message));
+      } else {
+        toast.success("Google Calendar synchronisé.");
+      }
+    } catch (error) {
+      reportCalendarError(error);
+    }
+  }
+
+  async function disconnectGoogle(accountId: string) {
+    try {
+      await calendarSources.disconnectGoogle(accountId);
+      toast.success("Compte Google déconnecté.");
+    } catch (error) {
+      reportCalendarError(error);
+    }
+  }
+
+  async function setWriteTarget(accountId: string, calendarId: string | null) {
+    try {
+      await calendarSources.setWriteTarget(accountId, calendarId);
+      // L'écriture (ou le nettoyage) des événements se fait pendant la synchro.
+      await calendarSources.syncGoogle();
+      toast.success(
+        calendarId
+          ? "Tes tâches planifiées seront écrites dans ce calendrier."
+          : "Écriture dans Google désactivée.",
+      );
+    } catch (error) {
+      reportCalendarError(error);
+    }
+  }
+
+  // Échec de lecture des comptes, calendriers ou événements (table, droits, réseau).
+  const calendarLoadError = calendarSources.error?.message;
+  useEffect(() => {
+    if (!calendarLoadError) {
+      return;
+    }
+    toast.error("Impossible de charger tes calendriers connectés.", {
+      id: "calendar-sources-error",
+      description: calendarLoadError,
+    });
+  }, [calendarLoadError]);
+
+  // Retour du flux OAuth Google : /planner?calendar=connected|error
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get("calendar");
+    if (!status) {
+      return;
+    }
+
+    if (status === "connected") {
+      toast.success("Google Calendar connecté.");
+      if (params.get("sync")) {
+        toast.error("La première synchronisation a échoué. Réessaie.");
+      }
+      setCalendarsOpen(true);
+      void calendarSources.refetch();
+    } else {
+      toast.error(describeCalendarError(params.get("reason")));
+    }
+
+    window.history.replaceState(null, "", window.location.pathname);
+    // Exécuté une seule fois au montage.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (isPending) {
     return <PlannerLoading />;
@@ -769,6 +865,10 @@ export function PlannerShell({
           onToggle={ics.toggleSubscription}
           onToggleServer={calendarSources.toggleVisible}
           onRefresh={refreshCalendars}
+          onConnectGoogle={connectGoogle}
+          onSyncGoogle={syncGoogle}
+          onDisconnectGoogle={disconnectGoogle}
+          onSetWriteTarget={setWriteTarget}
           onClose={() => setCalendarsOpen(false)}
         />
       )}

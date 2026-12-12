@@ -36,9 +36,9 @@ export function LogoutButton() {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button
-          variant="ghost"
+          variant="destructive"
           size="sm"
-          className="gap-2 text-muted-foreground hover:text-foreground w-full flex justify-start items-center"
+          className="flex justify-start w-full"
         >
           <LogOut className="size-4" />
           <span className="hidden sm:inline">Déconnexion</span>

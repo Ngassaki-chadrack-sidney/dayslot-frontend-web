@@ -1,110 +1,137 @@
-<a href="https://demo-nextjs-with-supabase.vercel.app/">
-  <img alt="Next.js and Supabase Starter Kit - the fastest way to build apps with Next.js and Supabase" src="https://demo-nextjs-with-supabase.vercel.app/opengraph-image.png">
-  <h1 align="center">Next.js and Supabase Starter Kit</h1>
-</a>
+# dayslot
 
-<p align="center">
- The fastest way to build apps with Next.js and Supabase
-</p>
+**La todo list et le calendrier dans un seul flux.** Vide ta tête, choisis ce qui rentre aujourd’hui, donne un créneau à chaque tâche, et laisse le reste rouler vers le lendemain.
 
-<p align="center">
-  <a href="#features"><strong>Features</strong></a> ·
-  <a href="#demo"><strong>Demo</strong></a> ·
-  <a href="#deploy-to-vercel"><strong>Deploy to Vercel</strong></a> ·
-  <a href="#clone-and-run-locally"><strong>Clone and run locally</strong></a> ·
-  <a href="#feedback-and-issues"><strong>Feedback and issues</strong></a>
-  <a href="#more-supabase-examples"><strong>More Examples</strong></a>
-</p>
-<br/>
+## Démo
 
-## Features
+[![Voir la vidéo de démo de dayslot](https://res.cloudinary.com/dji6k1cvh/video/upload/so_2/v1796972944/dayslop_video_demo_vbcp4b.jpg)](https://res.cloudinary.com/dji6k1cvh/video/upload/v1796972944/dayslop_video_demo_vbcp4b.mp4)
 
-- Works across the entire [Next.js](https://nextjs.org) stack
-  - App Router
-  - Pages Router
-  - Proxy
-  - Client
-  - Server
-  - It just works!
-- supabase-ssr. A package to configure Supabase Auth to use cookies
-- Password-based authentication block installed via the [Supabase UI Library](https://supabase.com/ui/docs/nextjs/password-based-auth)
-- Styling with [Tailwind CSS](https://tailwindcss.com)
-- Components with [shadcn/ui](https://ui.shadcn.com/)
-- Optional deployment with [Supabase Vercel Integration and Vercel deploy](#deploy-your-own)
-  - Environment variables automatically assigned to Vercel project
+▶️ [Regarder la vidéo de démo](https://res.cloudinary.com/dji6k1cvh/video/upload/v1796972944/dayslop_video_demo_vbcp4b.mp4)
 
-## Demo
+## Le principe
 
-You can view a fully working demo at [demo-nextjs-with-supabase.vercel.app](https://demo-nextjs-with-supabase.vercel.app/).
-
-## Deploy to Vercel
-
-Vercel deployment will guide you through creating a Supabase account and project.
-
-After installation of the Supabase integration, all relevant environment variables will be assigned to the project so the deployment is fully functioning.
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&project-name=nextjs-with-supabase&repository-name=nextjs-with-supabase&demo-title=nextjs-with-supabase&demo-description=This+starter+configures+Supabase+Auth+to+use+cookies%2C+making+the+user%27s+session+available+throughout+the+entire+Next.js+app+-+Client+Components%2C+Server+Components%2C+Route+Handlers%2C+Server+Actions+and+Middleware.&demo-url=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2F&external-id=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&demo-image=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2Fopengraph-image.png)
-
-The above will also clone the Starter kit to your GitHub, you can clone that locally and develop locally.
-
-If you wish to just develop locally and not deploy to Vercel, [follow the steps below](#clone-and-run-locally).
-
-## Clone and run locally
-
-1. You'll first need a Supabase project which can be made [via the Supabase dashboard](https://database.new)
-
-2. Create a Next.js app using the Supabase Starter template npx command
-
-   ```bash
-   npx create-next-app --example with-supabase with-supabase-app
-   ```
-
-   ```bash
-   yarn create next-app --example with-supabase with-supabase-app
-   ```
-
-   ```bash
-   pnpm create next-app --example with-supabase with-supabase-app
-   ```
-
-3. Use `cd` to change into the app's directory
-
-   ```bash
-   cd with-supabase-app
-   ```
-
-4. Rename `.env.example` to `.env.local` and update the following:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=[INSERT SUPABASE PROJECT URL]
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=[INSERT SUPABASE PROJECT API PUBLISHABLE OR ANON KEY]
+```
+Brain dump / Listes  →  Jour (Kanban)  →  Créneau (Timebox)  →  Rollover
 ```
 
-> [!NOTE]
-> This example uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which refers to Supabase's new **publishable** key format.
-> Both legacy **anon** keys and new **publishable** keys can be used with this variable name during the transition period. Supabase's dashboard may show `NEXT_PUBLIC_SUPABASE_ANON_KEY`; its value can be used in this example.
-> See the [full announcement](https://github.com/orgs/supabase/discussions/29260) for more information.
+## Fonctionnalités
 
-Both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/_?showConnect=true)
+- **Brain dump et listes** pour noter sans trier.
+- **Kanban par jour** et **timebox horaire**, avec glisser-déposer.
+- **Tâches** avec notes, priorité et durée estimée.
+- **Rollover automatique** des tâches non terminées, réglable.
+- **Timer** avec alarme dans la timebox.
+- **Recherche** dans les titres et les notes.
+- **Calendriers** : Google Calendar (OAuth, synchronisation, écriture des tâches planifiées) et abonnements ICS en lecture seule (Google, Apple ou autre).
+- **Comptes** : e-mail et mot de passe, ou connexion avec Google.
+- **Temps réel** via Supabase Realtime, thème clair et sombre.
 
-5. You can now run the Next.js local development server:
+Les abonnements ICS sont enregistrés dans le navigateur : ils ne suivent pas le compte d’un appareil à l’autre. Apple ne propose pas d’API web OAuth pour ses calendriers, d’où le lien ICS.
 
-   ```bash
-   npm run dev
-   ```
+## Stack
 
-   The starter kit should now be running on [localhost:3000](http://localhost:3000/).
+| Domaine | Outils |
+| --- | --- |
+| Web | Next.js (App Router), React 19, TypeScript |
+| Interface | Tailwind CSS, shadcn/ui, Radix, Motion, Lucide |
+| Données | TanStack Query |
+| Backend | Supabase : Auth, Postgres avec RLS, Realtime, Edge Functions |
 
-6. This template comes with the default shadcn/ui style initialized. If you instead want other ui.shadcn styles, delete `components.json` and [re-install shadcn/ui](https://ui.shadcn.com/docs/installation/next)
+## Installation
 
-> Check out [the docs for Local Development](https://supabase.com/docs/guides/getting-started/local-development) to also run Supabase locally.
+Prérequis : Node.js 20.9 ou plus, npm et un projet Supabase.
 
-## Feedback and issues
+```bash
+git clone https://github.com/Ngassaki-chadrack-sidney/dayslot-frontend-web.git
+cd dayslot-frontend-web
+npm install
+cp .env.example .env.local
+npm run dev
+```
 
-Please file feedback and issues over on the [Supabase GitHub org](https://github.com/supabase/supabase/issues/new/choose).
+L’application tourne sur [http://localhost:3000](http://localhost:3000).
 
-## More Supabase examples
+## Variables d’environnement
 
-- [Next.js Subscription Payments Starter](https://github.com/vercel/nextjs-subscription-payments)
-- [Cookie-based Auth and the Next.js 13 App Router (free course)](https://youtube.com/playlist?list=PL5S4mPUpp4OtMhpnp93EFSo42iQ40XjbF)
-- [Supabase Auth and the Next.js App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
+### Application Next.js (`.env.local` et Vercel)
+
+| Variable | Obligatoire | Description |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Oui | URL du projet Supabase |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Oui | Clé « publishable » (ou anon) |
+
+### Edge Functions (secrets Supabase)
+
+| Secret | Obligatoire | Description |
+| --- | --- | --- |
+| `GOOGLE_CLIENT_ID` | Oui | Client OAuth Google |
+| `GOOGLE_CLIENT_SECRET` | Oui | Secret du client OAuth |
+| `APP_URL` | En production | URL publique de l’application (défaut : `http://localhost:3000`) |
+| `OAUTH_STATE_SECRET` | Recommandé | Longue chaîne aléatoire qui signe le `state` OAuth |
+| `GOOGLE_REDIRECT_URI` | Non | Remplace l’URL de retour par défaut. Ne pas définir avec une valeur vide |
+
+`SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` sont fournis automatiquement aux Edge Functions. Ne mets jamais la clé `service_role` dans une variable `NEXT_PUBLIC_`.
+
+## Base de données
+
+Les migrations sont dans `supabase/migrations/`. Pour un projet Supabase neuf :
+
+```bash
+npx supabase login
+npx supabase link --project-ref <ref-du-projet>
+npx supabase migration list   # vérifier ce qui manque
+npx supabase db push
+```
+
+Voir [`supabase/README.md`](supabase/README.md) avant de toucher au projet distant existant.
+
+## Google Calendar
+
+1. Dans Google Cloud, active **Google Calendar API** et crée un client OAuth de type « Application Web ».
+2. Ajoute l’URI de redirection `https://<ref-du-projet>.supabase.co/functions/v1/google-oauth-callback`.
+3. Définis les secrets ci-dessus avec `supabase secrets set NOM=valeur`.
+4. Déploie les fonctions :
+
+```bash
+npx supabase functions deploy google-oauth-start
+npx supabase functions deploy google-oauth-callback --no-verify-jwt
+npx supabase functions deploy google-sync
+npx supabase functions deploy google-disconnect
+```
+
+La connexion « Continuer avec Google » se configure à part, dans Supabase (Authentication → Providers).
+
+## Scripts
+
+| Commande | Rôle |
+| --- | --- |
+| `npm run dev` | Serveur de développement |
+| `npm run build` | Build de production |
+| `npm start` | Lancer le build |
+| `npm run lint` | ESLint |
+| `npm run format` | Prettier |
+
+## Structure
+
+```
+app/          Routes Next.js (landing, auth, planner, API ICS)
+components/   Interface (landing, planner, ui)
+lib/          Accès aux données, calendriers, client Supabase
+supabase/     Migrations, Edge Functions, tests RLS
+docs/         Spécifications produit et techniques
+```
+
+## Feuille de route
+
+Prévu dans les spécifications, pas encore disponible dans l’application : gestion des labels et des sous-tâches, récurrence, templates, pièces jointes, Pomodoro, rituels de planification, statistiques, export des données et applications mobiles.
+
+## Documentation
+
+- [Fonctionnalités](docs/FEATURES.md)
+- [Frontend](docs/FRONTEND.md)
+- [Calendriers](docs/CALENDARS.md)
+- [Architecture Supabase](docs/01-SUPABASE-ARCHITECTURE.md)
+- [Données, SQL et RLS](docs/02-DONNEES-SQL-RLS.md)
+- [Edge Functions et sécurité](docs/03-EDGE-FUNCTIONS-ET-SECURITE.md)
+- [Design system](docs/DESIGN_SYSTEM.md)
+- [Motion](docs/MOTION_WEB.md)

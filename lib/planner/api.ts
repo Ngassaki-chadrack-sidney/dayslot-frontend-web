@@ -557,51 +557,49 @@ export async function fetchCalendarSources(
   rangeStartIso: string,
   rangeEndIso: string,
 ): Promise<CalendarSources> {
-  try {
-    const [accountsResult, calendarsResult] = await Promise.all([
-      client.from("calendar_accounts").select("*").eq("user_id", userId),
-      client.from("calendars").select("*").eq("user_id", userId),
-    ]);
+  // Les erreurs remontent à React Query : une table absente ou un droit
+  // manquant ne doit pas ressembler à « aucun calendrier ».
+  const [accountsResult, calendarsResult] = await Promise.all([
+    client.from("calendar_accounts").select("*").eq("user_id", userId),
+    client.from("calendars").select("*").eq("user_id", userId),
+  ]);
 
-    if (accountsResult.error) throw accountsResult.error;
-    if (calendarsResult.error) throw calendarsResult.error;
+  if (accountsResult.error) throw accountsResult.error;
+  if (calendarsResult.error) throw calendarsResult.error;
 
-    const calendars = calendarsResult.data;
-    const visibleIds = calendars
-      .filter((calendar) => calendar.visible)
-      .map((calendar) => calendar.id);
+  const calendars = calendarsResult.data;
+  const visibleIds = calendars
+    .filter((calendar) => calendar.visible)
+    .map((calendar) => calendar.id);
 
-    if (visibleIds.length === 0) {
-      return {
-        accounts: accountsResult.data,
-        calendars,
-        events: [],
-      };
-    }
-
-    const { data: eventRows, error: eventsError } = await client
-      .from("calendar_events")
-      .select("*")
-      .in("calendar_id", visibleIds)
-      .lt("starts_at", rangeEndIso)
-      .gt("ends_at", rangeStartIso)
-      .neq("status", "cancelled")
-      .order("starts_at");
-
-    if (eventsError) throw eventsError;
-
-    const calendarMap = new Map(
-      calendars.map((calendar) => [calendar.id, calendar]),
-    );
-
+  if (visibleIds.length === 0) {
     return {
       accounts: accountsResult.data,
       calendars,
-      events: eventRows.map((row) => mapCalendarEvent(row, calendarMap)),
+      events: [],
     };
-  } catch {
-    return { accounts: [], calendars: [], events: [] };
   }
+
+  const { data: eventRows, error: eventsError } = await client
+    .from("calendar_events")
+    .select("*")
+    .in("calendar_id", visibleIds)
+    .lt("starts_at", rangeEndIso)
+    .gt("ends_at", rangeStartIso)
+    .neq("status", "cancelled")
+    .order("starts_at");
+
+  if (eventsError) throw eventsError;
+
+  const calendarMap = new Map(
+    calendars.map((calendar) => [calendar.id, calendar]),
+  );
+
+  return {
+    accounts: accountsResult.data,
+    calendars,
+    events: eventRows.map((row) => mapCalendarEvent(row, calendarMap)),
+  };
 }
 
 export async function setCalendarVisibility(

@@ -132,6 +132,7 @@ export function useCalendarSources(
     calendars: query.data?.calendars ?? [],
     events: query.data?.events ?? [],
     isPending: query.isPending,
+    error: query.error,
     refetch: query.refetch,
     toggleVisible,
     connectGoogle,
