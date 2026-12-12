@@ -270,7 +270,7 @@ function BrainDumpVisual({ playing, reduced }: VisualProps) {
   return (
     <DayColumn label="Brain dump" date="sans date" className="h-full">
       <div aria-hidden className="flex min-h-0 flex-1 flex-col">
-        <div className="mb-3 flex items-center gap-2 rounded-lg bg-background px-3 py-2.5 text-xs  sm:text-[13px]">
+        <div className="mb-3 flex items-center gap-2 rounded-lg bg-background px-3 py-2.5 text-xs  sm:text-[13px] border">
           <Plus className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="flex min-w-0 flex-1 items-center">
             {typing ? (

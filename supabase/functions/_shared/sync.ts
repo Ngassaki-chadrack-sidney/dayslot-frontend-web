@@ -142,7 +142,6 @@ async function fetchEventPages(
       url.searchParams.set("syncToken", syncToken);
     } else {
       url.searchParams.set("singleEvents", "true");
-      url.searchParams.set("orderBy", "startTime");
       url.searchParams.set(
         "timeMin",
         new Date(Date.now() - WINDOW_PAST_DAYS * 86_400_000).toISOString(),

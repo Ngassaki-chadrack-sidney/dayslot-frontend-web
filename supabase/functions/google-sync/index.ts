@@ -1,6 +1,6 @@
-﻿import { json, preflight } from "./_shared/http.ts";
-import { adminClient, requireUser } from "./_shared/google.ts";
-import { syncAccount } from "./_shared/sync.ts";
+﻿import { json, preflight } from "../_shared/http.ts";
+import { adminClient, requireUser } from "../_shared/google.ts";
+import { syncAccount } from "../_shared/sync.ts";
 
 Deno.serve(async (request) => {
   const options = preflight(request);

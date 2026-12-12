@@ -538,7 +538,9 @@ function mapCalendarEvent(
   return {
     id: row.id,
     title: row.title || "Sans titre",
-    date: toDateKey(new Date(row.starts_at)),
+    date: row.all_day
+      ? row.starts_at.slice(0, 10)
+      : toDateKey(new Date(row.starts_at)),
     start: isoToTime(row.starts_at),
     end: isoToTime(row.ends_at),
     calendar: calendar?.name ?? "Calendrier",
@@ -626,6 +628,41 @@ export async function setCalendarWriteBack(
     .from("calendars")
     .update({ write_back: writeBack })
     .eq("id", id);
+
+  if (error) {
+    throw error;
+  }
+}
+
+/**
+ * Désigne le calendrier dans lequel les tâches planifiées sont écrites.
+ * Un seul calendrier par compte peut être la cible : la synchro serveur
+ * prend la première cible trouvée.
+ */
+export async function setCalendarWriteTarget(
+  client: Client,
+  accountId: string,
+  calendarId: string | null,
+) {
+  const { error: clearError } = await client
+    .from("calendars")
+    .update({ write_back: false })
+    .eq("account_id", accountId)
+    .eq("write_back", true);
+
+  if (clearError) {
+    throw clearError;
+  }
+
+  if (!calendarId) {
+    return;
+  }
+
+  const { error } = await client
+    .from("calendars")
+    .update({ write_back: true })
+    .eq("id", calendarId)
+    .eq("account_id", accountId);
 
   if (error) {
     throw error;

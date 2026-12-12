@@ -11,7 +11,16 @@ import {
 } from "@/components/planner/planner-data";
 import { createClient } from "@/lib/supabase/client";
 
-import { fetchCalendarSources, setCalendarVisibility } from "./api";
+import {
+  fetchCalendarSources,
+  setCalendarVisibility,
+  setCalendarWriteTarget,
+} from "./api";
+import {
+  disconnectGoogleAccount,
+  getGoogleConnectUrl,
+  syncGoogleCalendars,
+} from "./google-calendar";
 import type { IcsEvent } from "./ics";
 import type { CalendarEvent } from "./types";
 
@@ -86,11 +95,36 @@ export function useCalendarSources(
     staleTime: 30_000,
   });
 
-  async function toggleVisible(id: string, visible: boolean) {
-    await setCalendarVisibility(supabase, id, visible);
+  async function invalidateSources() {
     await queryClient.invalidateQueries({
       queryKey: ["calendar-sources", userId],
     });
+  }
+
+  async function toggleVisible(id: string, visible: boolean) {
+    await setCalendarVisibility(supabase, id, visible);
+    await invalidateSources();
+  }
+
+  async function connectGoogle() {
+    const url = await getGoogleConnectUrl(supabase);
+    window.location.assign(url);
+  }
+
+  async function syncGoogle() {
+    const result = await syncGoogleCalendars(supabase);
+    await invalidateSources();
+    return result;
+  }
+
+  async function disconnectGoogle(accountId: string) {
+    await disconnectGoogleAccount(supabase, accountId);
+    await invalidateSources();
+  }
+
+  async function setWriteTarget(accountId: string, calendarId: string | null) {
+    await setCalendarWriteTarget(supabase, accountId, calendarId);
+    await invalidateSources();
   }
 
   return {
@@ -100,6 +134,10 @@ export function useCalendarSources(
     isPending: query.isPending,
     refetch: query.refetch,
     toggleVisible,
+    connectGoogle,
+    syncGoogle,
+    disconnectGoogle,
+    setWriteTarget,
   };
 }
 

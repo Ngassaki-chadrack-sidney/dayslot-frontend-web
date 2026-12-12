@@ -1,11 +1,11 @@
-﻿import { json, preflight } from "./_shared/http.ts";
+﻿import { json, preflight } from "../_shared/http.ts";
 import {
   GOOGLE_SCOPES,
   adminClient,
   googleConfig,
   requireUser,
   signState,
-} from "./_shared/google.ts";
+} from "../_shared/google.ts";
 
 Deno.serve(async (request) => {
   const options = preflight(request);

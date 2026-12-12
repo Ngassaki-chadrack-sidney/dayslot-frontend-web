@@ -1,8 +1,56 @@
 import { parseIcs } from "@/lib/planner/ics";
 import { createClient } from "@/lib/supabase/server";
 
-const PRIVATE_HOST =
-  /^(localhost|0\.0\.0\.0|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/i;
+const MAX_REDIRECTS = 5;
+
+function isBlockedHost(rawHostname: string) {
+  const hostname = rawHostname.toLowerCase().replace(/^\[|\]$/g, "");
+
+  if (!hostname) return true;
+  // Littéraux IPv6 : jamais utilisés par les fournisseurs de calendriers.
+  if (hostname.includes(":")) return true;
+  if (
+    hostname === "localhost" ||
+    hostname.endsWith(".localhost") ||
+    hostname.endsWith(".local") ||
+    hostname.endsWith(".internal")
+  ) {
+    return true;
+  }
+
+  const ipv4 = hostname.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      a >= 224
+    );
+  }
+
+  return false;
+}
+
+function parseCalendarUrl(value: string) {
+  let parsed: URL;
+  try {
+    parsed = new URL(value.replace(/^webcal:\/\//i, "https://"));
+  } catch {
+    return { error: "Lien invalide." } as const;
+  }
+  if (parsed.protocol !== "https:") {
+    return { error: "Le lien doit être en https." } as const;
+  }
+  if (isBlockedHost(parsed.hostname)) {
+    return { error: "Hôte non autorisé." } as const;
+  }
+  return { url: parsed } as const;
+}
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -20,26 +68,11 @@ export async function GET(request: Request) {
     return Response.json({ error: "Paramètres manquants." }, { status: 400 });
   }
 
-  let parsed: URL;
-  try {
-    parsed = new URL(target.replace(/^webcal:\/\//i, "https://"));
-  } catch {
-    return Response.json({ error: "Lien invalide." }, { status: 400 });
+  const checked = parseCalendarUrl(target);
+  if ("error" in checked) {
+    return Response.json({ error: checked.error }, { status: 400 });
   }
-
-  if (parsed.protocol !== "https:") {
-    return Response.json(
-      { error: "Le lien doit être en https." },
-      { status: 400 },
-    );
-  }
-
-  if (
-    PRIVATE_HOST.test(parsed.hostname) ||
-    parsed.hostname.endsWith(".local")
-  ) {
-    return Response.json({ error: "Hôte non autorisé." }, { status: 400 });
-  }
+  let parsed = checked.url;
 
   const rangeStart = new Date(start);
   const rangeEnd = new Date(end);
@@ -58,19 +91,41 @@ export async function GET(request: Request) {
   const timeout = setTimeout(() => controller.abort(), 15_000);
 
   try {
-    const response = await fetch(parsed.toString(), {
-      headers: {
-        Accept: "text/calendar, text/plain, */*",
-        "User-Agent": "dayslot/1.0 (+calendar sync)",
-      },
-      redirect: "follow",
-      cache: "no-store",
-      signal: controller.signal,
-    });
+    let response: Response | null = null;
 
-    if (!response.ok) {
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      response = await fetch(parsed.toString(), {
+        headers: {
+          Accept: "text/calendar, text/plain, */*",
+          "User-Agent": "dayslot/1.0 (+calendar sync)",
+        },
+        redirect: "manual",
+        cache: "no-store",
+        signal: controller.signal,
+      });
+
+      if (response.status < 300 || response.status >= 400) {
+        break;
+      }
+
+      const location = response.headers.get("location");
+      if (!location || hop === MAX_REDIRECTS) {
+        return Response.json(
+          { error: "Trop de redirections." },
+          { status: 502 },
+        );
+      }
+
+      const next = parseCalendarUrl(new URL(location, parsed).toString());
+      if ("error" in next) {
+        return Response.json({ error: next.error }, { status: 400 });
+      }
+      parsed = next.url;
+    }
+
+    if (!response || !response.ok) {
       return Response.json(
-        { error: `Le calendrier a répondu ${response.status}.` },
+        { error: `Le calendrier a répondu ${response?.status ?? 502}.` },
         { status: 502 },
       );
     }

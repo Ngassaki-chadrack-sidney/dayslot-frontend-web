@@ -3,10 +3,11 @@
   appUrl,
   exchangeCode,
   fetchGoogleEmail,
+  getTokens,
   saveTokens,
   verifyState,
-} from "./_shared/google.ts";
-import { syncAccount } from "./_shared/sync.ts";
+} from "../_shared/google.ts";
+import { syncAccount } from "../_shared/sync.ts";
 
 function redirectTo(params: string) {
   return Response.redirect(`${appUrl()}/planner?${params}`, 302);
@@ -59,9 +60,11 @@ Deno.serve(async (request) => {
       throw accountError ?? new Error("account_upsert_failed");
     }
 
+    const previous = await getTokens(admin, account.id).catch(() => null);
+
     await saveTokens(admin, account.id, {
       access_token: tokens.access_token,
-      refresh_token: tokens.refresh_token,
+      refresh_token: tokens.refresh_token ?? previous?.refresh_token,
       expires_at: Date.now() + (tokens.expires_in ?? 3600) * 1000,
       scope: tokens.scope,
       token_type: tokens.token_type,

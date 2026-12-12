@@ -1,10 +1,10 @@
-﻿import { json, preflight } from "./_shared/http.ts";
+﻿import { json, preflight } from "../_shared/http.ts";
 import {
   adminClient,
   deleteTokens,
   getTokens,
   requireUser,
-} from "./_shared/google.ts";
+} from "../_shared/google.ts";
 
 Deno.serve(async (request) => {
   const options = preflight(request);
