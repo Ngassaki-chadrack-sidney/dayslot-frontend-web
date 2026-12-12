@@ -7,7 +7,16 @@ import {
   type Variants,
 } from "motion/react";
 import * as m from "motion/react-m";
-import { Check, Heart, Moon, Pause, Play, RotateCcw, Sun, X } from "lucide-react";
+import {
+  Check,
+  Heart,
+  Moon,
+  Pause,
+  Play,
+  RotateCcw,
+  Sun,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -197,7 +206,11 @@ export function RolloverVisual() {
       </div>
 
       <div className="grid min-h-0 flex-1 grid-cols-2 gap-2.5 sm:gap-3">
-        <DayColumn label="Aujourd'hui" date="mar. 14" tone={landed ? "muted" : "default"}>
+        <DayColumn
+          label="Aujourd'hui"
+          date="mar. 14"
+          tone={landed ? "muted" : "default"}
+        >
           <div className="flex flex-col gap-2">
             <TaskRow label="Répondre à Léa" done />
             <TaskRow label="Revue du design" done />
@@ -241,7 +254,11 @@ export function RolloverVisual() {
           </AnimatePresence>
         </DayColumn>
 
-        <DayColumn label="Demain" date="mer. 15" tone={phase >= 2 ? "active" : "default"}>
+        <DayColumn
+          label="Demain"
+          date="mer. 15"
+          tone={phase >= 2 ? "active" : "default"}
+        >
           <m.div
             ref={slotRef}
             initial={false}
@@ -302,8 +319,12 @@ export function TimerVisual() {
       <div className="flex items-center gap-3 rounded-lg border border-border bg-background px-3 py-2">
         <span className="h-7 w-1 shrink-0 rounded-full bg-primary" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-medium sm:text-[13px]">Préparer la démo</p>
-          <p className="text-[11px] text-muted-foreground">Timebox 10:00 – 10:25</p>
+          <p className="truncate text-xs font-medium sm:text-[13px]">
+            Préparer la démo
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            Timebox 10:00 – 10:25
+          </p>
         </div>
         <div className="flex shrink-0 gap-1">
           {[0, 1, 2, 3].map((session) => (
@@ -312,7 +333,8 @@ export function TimerVisual() {
               className={cn(
                 "size-1.5 rounded-full",
                 session === 0 && "bg-primary",
-                session === 1 && (running ? "animate-pulse bg-primary/60" : "bg-primary/40"),
+                session === 1 &&
+                  (running ? "animate-pulse bg-primary/60" : "bg-primary/40"),
                 session > 1 && "bg-border",
               )}
             />
@@ -324,10 +346,19 @@ export function TimerVisual() {
         <m.div
           className="relative aspect-square h-full max-h-48"
           animate={{ opacity: paused ? [1, 0.55, 1] : 1 }}
-          transition={paused ? { duration: 1.4, repeat: Infinity } : { duration: 0.2 }}
+          transition={
+            paused ? { duration: 1.4, repeat: Infinity } : { duration: 0.2 }
+          }
         >
           <svg viewBox="0 0 120 120" className="size-full -rotate-90">
-            <circle cx="60" cy="60" r={RADIUS} fill="none" strokeWidth="6" className="stroke-border" />
+            <circle
+              cx="60"
+              cy="60"
+              r={RADIUS}
+              fill="none"
+              strokeWidth="6"
+              className="stroke-border"
+            />
             <circle
               cx="60"
               cy="60"
@@ -378,7 +409,11 @@ export function TimerVisual() {
           animate={{ scale: paused ? [1, 0.88, 1] : 1 }}
           transition={{ duration: 0.25 }}
         >
-          {running ? <Pause className="size-4" /> : <Play className="size-4 translate-x-px" />}
+          {running ? (
+            <Pause className="size-4" />
+          ) : (
+            <Play className="size-4 translate-x-px" />
+          )}
         </m.span>
       </div>
     </div>
@@ -425,7 +460,8 @@ export function CalendarVisual() {
             <span className="size-2 rounded-sm bg-primary" /> Tâche
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-sm bg-muted-foreground/40" /> Réunion
+            <span className="size-2 rounded-sm bg-muted-foreground/40" />{" "}
+            Réunion
           </span>
         </div>
       </div>
@@ -523,7 +559,10 @@ const itemVariants: Variants = {
 };
 const strikeVariants: Variants = {
   hidden: { scaleX: 0 },
-  show: { scaleX: 1, transition: { duration: 0.35, delay: 0.25, ease: easeOut } },
+  show: {
+    scaleX: 1,
+    transition: { duration: 0.35, delay: 0.25, ease: easeOut },
+  },
 };
 
 export function FreeVisual() {
@@ -540,12 +579,18 @@ export function FreeVisual() {
     >
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-muted-foreground">Ton abonnement</p>
+          <p className="text-xs font-medium text-muted-foreground">
+            Ton abonnement
+          </p>
           <m.div
             className="mt-1 flex items-baseline gap-2"
             variants={{
               hidden: { opacity: 0, y: 8 },
-              show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: easeOut } },
+              show: {
+                opacity: 1,
+                y: 0,
+                transition: { duration: 0.35, ease: easeOut },
+              },
             }}
           >
             <span className="text-5xl font-semibold tracking-tight tabular-nums sm:text-6xl">
@@ -558,7 +603,11 @@ export function FreeVisual() {
           className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"
           variants={{
             hidden: { scale: 0.6, opacity: 0 },
-            show: { scale: 1, opacity: 1, transition: { duration: 0.3, delay: 0.1, ease: easeOut } },
+            show: {
+              scale: 1,
+              opacity: 1,
+              transition: { duration: 0.3, delay: 0.1, ease: easeOut },
+            },
           }}
         >
           <Heart className="size-5 fill-current" />

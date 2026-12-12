@@ -120,20 +120,6 @@ export function DemoVideoButton({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={open}
-        aria-haspopup="dialog"
-        className={cn(
-          "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-          className,
-        )}
-      >
-        <Play className="size-3 fill-current" />
-        <span className="hidden sm:inline">Voir la démo</span>
-        <span className="sr-only sm:hidden">Voir la démo en vidéo</span>
-      </button>
-
       <dialog
         ref={dialogRef}
         aria-label="Démo vidéo de dayslot"

@@ -46,27 +46,20 @@ export function FinalCta() {
           </p>
 
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Button
-              asChild
-              size="lg"
-              className="h-12 bg-white px-6 text-sm font-semibold text-[#0A211D] hover:bg-white/90 active:scale-[0.98]"
-            >
+            <Button asChild size="lg">
               <Link href="/auth/sign-up">
                 Commencer gratuitement
                 <ArrowRight className="size-4" />
               </Link>
             </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="h-12 border-white/25 bg-transparent px-6 text-sm font-medium text-white hover:bg-white/10 hover:text-white active:scale-[0.98]"
-            >
-              <Link href="/auth/login">J&apos;ai déjà un compte</Link>
+            <Button asChild size="lg" variant="outline">
+              <Link href="/auth/login" className="text-black dark:text-white">
+                J&apos;ai déjà un compte
+              </Link>
             </Button>
           </div>
 
-          <p className="flex items-center gap-2 text-sm text-white/60">
+          <p className="flex items-center gap-2 text-sm text-white">
             <CheckCircle2 className="size-4 text-[#2CC5B0]" />
             Gratuit · Sans carte bancaire · Prêt en 30 secondes
           </p>

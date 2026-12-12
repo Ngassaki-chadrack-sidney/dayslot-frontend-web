@@ -223,7 +223,9 @@ export function SettingsDialog({
 
               <div className="flex items-start justify-between gap-3 rounded-lg border border-border/70 bg-muted/20 p-3">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-medium">Rollover automatique</p>
+                  <p className="text-[13px] font-medium">
+                    Rollover automatique
+                  </p>
                   <p className="text-[11px] leading-relaxed text-muted-foreground">
                     Reporte les tâches non terminées sur aujourd&apos;hui.
                   </p>
@@ -260,7 +262,9 @@ export function SettingsDialog({
                     id="settings-rollover-position"
                     value={rolloverPosition}
                     disabled={!rolloverEnabled}
-                    onChange={(event) => setRolloverPosition(event.target.value)}
+                    onChange={(event) =>
+                      setRolloverPosition(event.target.value)
+                    }
                     className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-[13px] shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-60"
                   >
                     <option value="top">En haut de la journée</option>

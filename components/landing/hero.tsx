@@ -53,8 +53,8 @@ export function Hero() {
           </m.p>
 
           <m.div variants={fadeUp}>
-            <Button asChild size="default">
-              <Link href="/auth/sign-up">Utiliser gratuitement</Link>
+            <Button asChild size="lg">
+              <Link href="/auth/sign-up">Utiliser Dayslot gratuitement</Link>
             </Button>
           </m.div>
 
@@ -95,7 +95,7 @@ export function Hero() {
                 <span className="size-3 rounded-full bg-[#28C840]" />
               </div>
               <span className="text-xs font-medium text-muted-foreground">
-                dayslot
+                dayslot-planner
               </span>
               <DemoVideoButton
                 sources={DEMO_VIDEO_SOURCES}

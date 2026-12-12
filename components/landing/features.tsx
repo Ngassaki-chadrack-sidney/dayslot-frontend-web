@@ -151,12 +151,9 @@ export function Features() {
                 <div className="flex aspect-[4/3] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xl shadow-black/5">
                   <div className="flex items-center gap-3 border-b border-border/70 px-4 py-3">
                     <div className="flex gap-1.5" aria-hidden>
-                      {[0, 1, 2].map((dot) => (
-                        <span
-                          key={dot}
-                          className="size-2.5 rounded-full bg-border"
-                        />
-                      ))}
+                      <span className="size-3 rounded-full bg-[#FF5F57]" />
+                      <span className="size-3 rounded-full bg-[#FEBC2E]" />
+                      <span className="size-3 rounded-full bg-[#28C840]" />
                     </div>
                     <AnimatePresence mode="wait" initial={false}>
                       <m.span

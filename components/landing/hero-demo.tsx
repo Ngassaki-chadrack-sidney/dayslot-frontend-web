@@ -60,12 +60,8 @@ export function HeroDemo() {
       const center = (element: HTMLElement): Point => {
         const rect = element.getBoundingClientRect();
         return {
-          x:
-            (rect.left - stageRect.left) / scale +
-            rect.width / scale / 2,
-          y:
-            (rect.top - stageRect.top) / scale +
-            rect.height / scale / 2,
+          x: (rect.left - stageRect.left) / scale + rect.width / scale / 2,
+          y: (rect.top - stageRect.top) / scale + rect.height / scale / 2,
         };
       };
 
@@ -135,10 +131,7 @@ export function HeroDemo() {
           await pause(150);
           setClicking(false);
 
-          setTasks((previous) => [
-            ...previous,
-            { id: index + 1, ...task },
-          ]);
+          setTasks((previous) => [...previous, { id: index + 1, ...task }]);
           setDraft("");
           await pause(1150);
         }

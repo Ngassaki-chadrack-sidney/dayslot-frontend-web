@@ -194,11 +194,7 @@ export function SignUpForm({
           </div>
         )}
 
-        <Button
-          type="submit"
-          className="h-12 w-full rounded-xl bg-foreground text-sm font-semibold text-background shadow-sm transition-[background-color,transform] duration-200 hover:bg-foreground/90 active:scale-[0.99]"
-          disabled={isLoading}
-        >
+        <Button type="submit" size="lg" disabled={isLoading}>
           {isLoading && <Loader2 className="size-4 animate-spin" />}
           {isLoading ? "Création..." : "Créer mon compte"}
         </Button>

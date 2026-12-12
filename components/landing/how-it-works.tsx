@@ -208,9 +208,9 @@ export function HowItWorks() {
         >
           <div className="flex items-center gap-3 border-b border-border/70 px-4 py-3">
             <div className="flex gap-1.5" aria-hidden>
-              {[0, 1, 2].map((dot) => (
-                <span key={dot} className="size-2.5 rounded-full bg-border" />
-              ))}
+              <span className="size-3 rounded-full bg-[#FF5F57]" />
+              <span className="size-3 rounded-full bg-[#FEBC2E]" />
+              <span className="size-3 rounded-full bg-[#28C840]" />
             </div>
             <AnimatePresence mode="wait" initial={false}>
               <m.span
@@ -270,7 +270,7 @@ function BrainDumpVisual({ playing, reduced }: VisualProps) {
   return (
     <DayColumn label="Brain dump" date="sans date" className="h-full">
       <div aria-hidden className="flex min-h-0 flex-1 flex-col">
-        <div className="mb-3 flex items-center gap-2 rounded-lg border border-primary/40 bg-background px-3 py-2.5 text-xs ring-2 ring-primary/10 sm:text-[13px]">
+        <div className="mb-3 flex items-center gap-2 rounded-lg bg-background px-3 py-2.5 text-xs  sm:text-[13px]">
           <Plus className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="flex min-w-0 flex-1 items-center">
             {typing ? (

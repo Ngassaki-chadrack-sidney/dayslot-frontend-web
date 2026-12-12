@@ -127,11 +127,7 @@ export function LoginForm({
                   </div>
                 )}
 
-                <Button
-                  type="submit"
-                  className="h-12 w-full rounded-xl bg-foreground text-sm font-semibold text-background shadow-sm transition-[background-color,transform] duration-200 hover:bg-foreground/90 active:scale-[0.99]"
-                  disabled={isLoading}
-                >
+                <Button type="submit" disabled={isLoading} size="lg">
                   {isLoading && <Loader2 className="size-4 animate-spin" />}
                   Continuer
                 </Button>
@@ -238,7 +234,8 @@ export function LoginForm({
 
                 <Button
                   type="submit"
-                  className="h-12 w-full rounded-xl bg-foreground text-sm font-semibold text-background shadow-sm transition-[background-color,transform] duration-200 hover:bg-foreground/90 active:scale-[0.99]"
+                  // className="h-12 w-full rounded-xl bg-foreground text-sm font-semibold text-background shadow-sm transition-[background-color,transform] duration-200 hover:bg-foreground/90 active:scale-[0.99]"
+                  size={"lg"}
                   disabled={isLoading}
                 >
                   {isLoading && <Loader2 className="size-4 animate-spin" />}

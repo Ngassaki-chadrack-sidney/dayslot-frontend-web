@@ -10,7 +10,7 @@ export async function LandingNavActions() {
 
   if (user) {
     return (
-      <Button asChild size="sm" className="font-semibold">
+      <Button asChild size="lg" className="font-semibold">
         <Link href="/planner">Ouvrir dayslot</Link>
       </Button>
     );
@@ -18,10 +18,10 @@ export async function LandingNavActions() {
 
   return (
     <div className="flex items-center gap-2">
-      <Button asChild variant="ghost" size="sm" className="font-medium">
+      <Button asChild variant="ghost" size="lg" className="font-medium">
         <Link href="/auth/login">Se connecter</Link>
       </Button>
-      <Button asChild size="sm" className="font-semibold">
+      <Button asChild size="lg" className="font-semibold">
         <Link href="/auth/sign-up">Créer un compte</Link>
       </Button>
     </div>
@@ -31,10 +31,10 @@ export async function LandingNavActions() {
 export function LandingNavActionsFallback() {
   return (
     <div className="flex items-center gap-2">
-      <Button asChild variant="ghost" size="sm" className="font-medium">
+      <Button asChild variant="ghost" size="lg" className="font-medium">
         <Link href="/auth/login">Se connecter</Link>
       </Button>
-      <Button asChild size="sm" className="font-semibold">
+      <Button asChild size="lg" className="font-semibold">
         <Link href="/auth/sign-up">Créer un compte</Link>
       </Button>
     </div>

@@ -14,7 +14,6 @@ import {
 import { ThemeSwitcher } from "@/components/theme-switcher";
 
 const navLinks = [
-  { href: "#methode", label: "Méthode" },
   { href: "#fonctionnalites", label: "Fonctionnalités" },
   { href: "/terms", label: "Conditions" },
 ];
@@ -62,22 +61,19 @@ export default function Home() {
           </div>
           <nav className="flex items-center gap-5">
             <Link
-              href="#methode"
-              className="transition-colors hover:text-foreground"
-            >
-              Méthode
-            </Link>
-            <Link
               href="/privacy"
-              className="transition-colors hover:text-foreground"
+              className="transition-colors hover:text-primary"
             >
               Confidentialité
             </Link>
             <Link
               href="/terms"
-              className="transition-colors hover:text-foreground"
+              className="transition-colors hover:text-primary"
             >
               Conditions
+            </Link>
+            <Link href={""} className="transition-colors hover:text-primary">
+              Lien vers le Github du projet
             </Link>
           </nav>
         </div>

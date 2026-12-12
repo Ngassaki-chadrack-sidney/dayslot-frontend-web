@@ -34,11 +34,11 @@ export function Brand({
       <BrandMark />
       <span
         className={cn(
-          "text-lg font-semibold tracking-tight text-foreground",
+          "text-lg font-semibold tracking-tight text-foreground flex justify-center items-center gap-1",
           textClassName,
         )}
       >
-        dayslot
+        Dayslot <span className="text-primary">planner</span>
       </span>
     </Link>
   );

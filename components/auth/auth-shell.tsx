@@ -2,26 +2,32 @@ import Link from "next/link";
 
 import { Brand } from "@/components/brand";
 import { ThemeSwitcher } from "@/components/theme-switcher";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-svh w-full lg:grid-cols-[1.05fr_1fr]">
-      <div className="relative flex min-h-svh flex-col bg-background">
-        <header className="flex items-center justify-between px-6 pt-6 sm:px-10 sm:pt-8">
+    <div className="grid h-svh w-full overflow-hidden lg:grid-cols-[1.05fr_1fr]">
+      <div className="relative flex h-full min-h-0 flex-col bg-background">
+        <header className="flex shrink-0 items-center justify-between px-6 pt-6 sm:px-10 sm:pt-8">
           <Brand />
           <ThemeSwitcher />
         </header>
 
-        <div className="flex flex-1 items-center justify-center px-6 py-10 sm:px-10">
+        <ScrollArea type="auto" className="min-h-0 flex-1">
           <div
-            className="ds-rise-sm w-full max-w-sm"
-            style={{ animationDelay: "120ms" }}
+            className="flex min-h-full items-center justify-center px-6 py-10 sm:px-10"
+            style={{ display: "flex" }}
           >
-            {children}
+            <div
+              className="ds-rise-sm w-full max-w-sm"
+              style={{ animationDelay: "120ms" }}
+            >
+              {children}
+            </div>
           </div>
-        </div>
+        </ScrollArea>
 
-        <footer className="px-6 pb-6 text-center text-xs leading-relaxed text-muted-foreground sm:px-10">
+        <footer className="shrink-0 px-6 pb-6 text-center text-xs leading-relaxed text-muted-foreground sm:px-10">
           En continuant, tu acceptes nos{" "}
           <Link
             href="/terms"
@@ -40,7 +46,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         </footer>
       </div>
 
-      <aside className="relative hidden overflow-hidden bg-[#0A211D] lg:block">
+      <aside className="relative hidden h-full overflow-hidden bg-[#0A211D] lg:block">
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-[radial-gradient(120%_120%_at_15%_10%,#0F9D8A_0%,rgba(15,157,138,0.25)_38%,rgba(10,33,29,0)_62%)]"
