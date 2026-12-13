@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Brand } from "@/components/brand";
+import { AuthShowcase } from "@/components/auth/auth-showcase";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -46,37 +47,8 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         </footer>
       </div>
 
-      <aside className="relative hidden h-full overflow-hidden bg-[#0A211D] lg:block">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(120%_120%_at_15%_10%,#0F9D8A_0%,rgba(15,157,138,0.25)_38%,rgba(10,33,29,0)_62%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#071814] via-[#0A211D]/30 to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="ds-drift-a pointer-events-none absolute -right-20 -top-24 size-80 rounded-full bg-[#0F9D8A]/25 blur-3xl"
-        />
-        <div className="absolute inset-x-0 bottom-0 p-10 xl:p-14">
-          <p className="ds-rise max-w-md text-2xl font-semibold leading-snug tracking-tight text-white drop-shadow-sm">
-            Planifie ta journée, pas seulement tes tâches.
-          </p>
-          <p
-            className="ds-rise mt-3 max-w-md text-sm leading-relaxed text-white/70"
-            style={{ animationDelay: "160ms" }}
-          >
-            Ta todo list et ton calendrier au même endroit, pour décider quoi
-            faire maintenant.
-          </p>
-          <p
-            className="ds-rise mt-6 text-xs text-white/40"
-            style={{ animationDelay: "320ms" }}
-          >
-            © dayslot. Tous droits réservés.
-          </p>
-        </div>
+      <aside className="relative hidden h-full min-h-0 items-center justify-center overflow-hidden border-l border-border bg-muted/30 px-10 py-10 lg:flex xl:px-14">
+        <AuthShowcase />
       </aside>
     </div>
   );
