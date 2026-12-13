@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { FocusTimerProvider } from "@/components/planner/focus-timer";
 import { PlannerShell } from "@/components/planner/planner-shell";
 import { toDateKey } from "@/components/planner/planner-data";
 import { createClient } from "@/lib/supabase/server";
@@ -36,12 +37,14 @@ async function PlannerPage() {
     typeof data?.claims?.email === "string" ? data.claims.email : undefined;
 
   return (
-    <PlannerShell
-      userId={userId}
-      userName={displayName(email)}
-      userEmail={email ?? ""}
-      today={toDateKey(new Date())}
-    />
+    <FocusTimerProvider>
+      <PlannerShell
+        userId={userId}
+        userName={displayName(email)}
+        userEmail={email ?? ""}
+        today={toDateKey(new Date())}
+      />
+    </FocusTimerProvider>
   );
 }
 

@@ -1,10 +1,13 @@
 import type { Priority, Tone } from "./planner-types";
 
 export const DAY_COUNT = 7;
+/** Plage de travail : placement automatique et position de départ de la Timebox. */
 export const TIMEBOX_START = 8;
 export const TIMEBOX_END = 20;
 export const PIXELS_PER_HOUR = 72;
 export const DAILY_CAPACITY_MINUTES = 360;
+
+export type TimeFormat = "24h" | "12h";
 
 export const toneStyles: Record<
   Tone,
@@ -200,35 +203,40 @@ export function formatClock(minutes: number) {
   return `${hours}:${String(rest).padStart(2, "0")}`;
 }
 
-export function minutesToClockLabel(minutes: number) {
+export function toTimeFormat(value: string | null | undefined): TimeFormat {
+  return value === "12h" ? "12h" : "24h";
+}
+
+export function formatTimeOfDay(minutes: number, format: TimeFormat) {
   const safe = ((Math.round(minutes) % (24 * 60)) + 24 * 60) % (24 * 60);
   const hours = Math.floor(safe / 60);
-  const rest = safe % 60;
-  const display = hours % 12 === 0 ? 12 : hours % 12;
-  return `${display}:${String(rest).padStart(2, "0")}`;
+  const rest = String(safe % 60).padStart(2, "0");
+
+  if (format === "24h") {
+    return `${String(hours).padStart(2, "0")}:${rest}`;
+  }
+
+  const suffix = hours < 12 ? "am" : "pm";
+  return `${hours % 12 || 12}:${rest}${suffix}`;
 }
 
 export function formatClockRange(
   startMinutes: number,
   durationMinutes: number,
+  format: TimeFormat,
 ) {
-  return `${minutesToClockLabel(startMinutes)} - ${minutesToClockLabel(
+  return `${formatTimeOfDay(startMinutes, format)} - ${formatTimeOfDay(
     startMinutes + durationMinutes,
+    format,
   )}`;
 }
 
-export function formatTime12(time: string) {
-  const [hours, minutes] = time.split(":").map(Number);
-  const suffix = hours < 12 ? "am" : "pm";
-  const display = hours % 12 === 0 ? 12 : hours % 12;
-  return `${display}:${String(minutes).padStart(2, "0")}${suffix}`;
-}
+export function formatHourLabel(hour: number, format: TimeFormat) {
+  if (format === "24h") {
+    return `${hour}h`;
+  }
 
-export function formatHourLabel(hour: number) {
-  const normalized = ((hour % 24) + 24) % 24;
-  const suffix = normalized < 12 ? "AM" : "PM";
-  const display = normalized % 12 === 0 ? 12 : normalized % 12;
-  return `${display}${suffix}`;
+  return `${hour % 12 || 12}${hour % 24 < 12 ? "am" : "pm"}`;
 }
 
 export function timeToMinutes(time: string) {

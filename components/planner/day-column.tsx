@@ -8,9 +8,10 @@ import { cn } from "@/lib/utils";
 import {
   DAILY_CAPACITY_MINUTES,
   dayNumber,
-  formatClock,
+  formatDuration,
   monthShort,
   weekdayShort,
+  type TimeFormat,
 } from "./planner-data";
 import type { CalendarEvent, Task } from "./planner-types";
 import { TaskCard } from "./task-card";
@@ -27,12 +28,14 @@ export function DayColumn({
   onDropTask,
   onAddTask,
   onOpenTask,
+  timeFormat,
   className,
 }: {
   date: string;
   today: string;
   tasks: Task[];
   events?: CalendarEvent[];
+  timeFormat: TimeFormat;
   selected: boolean;
   onSelect: (date: string) => void;
   onToggle: (id: string) => void;
@@ -107,28 +110,17 @@ export function DayColumn({
         type="button"
         onClick={() => onSelect(date)}
         aria-pressed={selected}
-        className="flex shrink-0 items-center justify-between gap-2 px-4 pb-2 pt-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="flex shrink-0 items-center gap-2 px-4 pb-2 pt-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <div className="flex min-w-0 items-center gap-2">
-          <h3 className="truncate text-[15px] font-semibold tracking-tight text-foreground">
-            {weekdayShort(date)} {dayNumber(date)}{" "}
-            <span className="font-medium text-muted-foreground">
-              {monthShort(date)}
-            </span>
-          </h3>
-          {isToday && (
-            <span className="shrink-0 rounded-md bg-[hsl(var(--today)/0.12)] px-1.5 py-0.5 text-[10px] font-semibold text-[hsl(var(--today))]">
-              Aujourd&apos;hui
-            </span>
-          )}
-        </div>
-        {isToday ? (
-          <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
-            Focus
+        <h3 className="truncate text-[15px] font-semibold tracking-tight text-foreground">
+          {weekdayShort(date)} {dayNumber(date)}{" "}
+          <span className="font-medium text-muted-foreground">
+            {monthShort(date)}
           </span>
-        ) : (
-          <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground/80">
-            {totalMinutes > 0 ? formatClock(totalMinutes) : ""}
+        </h3>
+        {isToday && (
+          <span className="shrink-0 rounded-md bg-[hsl(var(--today)/0.12)] px-1.5 py-0.5 text-[10px] font-semibold text-[hsl(var(--today))]">
+            Aujourd&apos;hui
           </span>
         )}
       </button>
@@ -179,24 +171,35 @@ export function DayColumn({
             aria-label={`Ajouter une tâche le ${date}`}
             className="h-6 min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground/70"
           />
-          <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
-            {formatClock(totalMinutes)}
-          </span>
         </div>
       </form>
 
       <div className="h-px shrink-0 bg-border/60" />
 
-      {overCapacity && (
-        <div className="shrink-0 px-3 pt-2">
-          <div className="h-1 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-destructive/80"
-              style={{ width: `${capacity}%` }}
-            />
-          </div>
+      <div className="flex shrink-0 items-center gap-2 px-4 pt-2">
+        <div
+          className="h-1 flex-1 overflow-hidden rounded-full bg-muted"
+          aria-hidden="true"
+        >
+          <div
+            className={cn(
+              "h-full rounded-full",
+              overCapacity ? "bg-destructive/80" : "bg-primary/70",
+            )}
+            style={{ width: `${capacity}%` }}
+          />
         </div>
-      )}
+        <span
+          className={cn(
+            "shrink-0 text-[11px] font-medium tabular-nums",
+            overCapacity ? "text-destructive" : "text-muted-foreground",
+          )}
+          title="Temps estimé restant sur ta capacité du jour"
+        >
+          {formatDuration(totalMinutes)} /{" "}
+          {formatDuration(DAILY_CAPACITY_MINUTES)}
+        </span>
+      </div>
 
       <div className="planner-scroll flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-3">
         {tasks.length === 0 ? (
@@ -217,6 +220,7 @@ export function DayColumn({
                 onToggle={onToggle}
                 onDelete={onDelete}
                 onOpen={onOpenTask}
+                timeFormat={timeFormat}
               />
             ))}
 
@@ -236,6 +240,7 @@ export function DayColumn({
                 onToggle={onToggle}
                 onDelete={onDelete}
                 onOpen={onOpenTask}
+                timeFormat={timeFormat}
               />
             ))}
           </>

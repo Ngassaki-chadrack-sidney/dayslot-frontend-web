@@ -235,18 +235,19 @@ export function PlannerSidebar({
                           </div>
 
                           {task.estimatedMinutes ? (
-                            <span className="absolute right-2 top-2 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground group-hover:hidden">
+                            <span className="absolute right-2 top-2 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground [@media(hover:hover)]:group-hover:hidden">
                               {formatClock(task.estimatedMinutes)}
                             </span>
                           ) : null}
 
-                          <div className="absolute right-1.5 top-1.5 hidden items-center gap-0.5 group-hover:flex">
+                          {/* Au survol à la souris ; toujours visibles au tactile. */}
+                          <div className="absolute right-1.5 top-1.5 hidden items-center gap-0.5 [@media(hover:hover)]:group-hover:flex [@media(hover:none)]:static [@media(hover:none)]:mt-1.5 [@media(hover:none)]:flex [@media(hover:none)]:justify-end [@media(hover:none)]:gap-2">
                             <button
                               type="button"
                               onClick={() => onScheduleToToday(task.id)}
                               aria-label={`Planifier « ${task.title} » aujourd'hui`}
                               title="Planifier aujourd'hui"
-                              className="grid size-6 place-items-center rounded-md bg-card text-muted-foreground/70 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              className="grid size-6 place-items-center rounded-md bg-card text-muted-foreground/70 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(hover:none)]:size-8"
                             >
                               <CalendarPlus className="size-3.5" />
                             </button>
@@ -255,7 +256,7 @@ export function PlannerSidebar({
                               onClick={() => onDelete(task.id)}
                               aria-label={`Supprimer « ${task.title} »`}
                               title="Supprimer"
-                              className="grid size-6 place-items-center rounded-md bg-card text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              className="grid size-6 place-items-center rounded-md bg-card text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(hover:none)]:size-8"
                             >
                               <X className="size-3.5" />
                             </button>

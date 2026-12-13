@@ -7,9 +7,11 @@ import { cn } from "@/lib/utils";
 
 import {
   formatClock,
-  formatTime12,
+  formatTimeOfDay,
   priorityStyles,
+  timeToMinutes,
   toneStyles,
+  type TimeFormat,
 } from "./planner-data";
 import type { Task } from "./planner-types";
 import { TaskCheckbox } from "./task-checkbox";
@@ -19,11 +21,13 @@ export function TaskCard({
   onToggle,
   onDelete,
   onOpen,
+  timeFormat,
 }: {
   task: Task;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   onOpen?: (id: string) => void;
+  timeFormat: TimeFormat;
 }) {
   const draggingRef = useRef(false);
   const tone = task.label ? toneStyles[task.label.tone] : null;
@@ -97,7 +101,10 @@ export function TaskCard({
               )}
               {task.scheduledStart && (
                 <span className="tabular-nums">
-                  {formatTime12(task.scheduledStart)}
+                  {formatTimeOfDay(
+                    timeToMinutes(task.scheduledStart),
+                    timeFormat,
+                  )}
                 </span>
               )}
               {task.priority && priority && (
