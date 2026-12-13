@@ -37,6 +37,7 @@ import type { Priority, Task } from "./planner-types";
 import { TaskDetailDialog } from "./task-detail-dialog";
 import { Timebox } from "./timebox";
 import { findFreeSlot } from "./timeline";
+import PlannerLoading from "./PlannerLoading";
 
 function blockDuration(task: Task) {
   return task.durationMinutes ?? task.estimatedMinutes ?? 30;
@@ -594,19 +595,6 @@ export function PlannerShell({
           onCancel={() => setPendingDelete(null)}
         />
       )}
-    </div>
-  );
-}
-
-function PlannerLoading() {
-  return (
-    <div
-      className="flex flex-1 items-center justify-center gap-2 p-6 text-xs text-muted-foreground"
-      role="status"
-      aria-label="Chargement du planning"
-    >
-      <span className="size-3.5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary motion-reduce:animate-none" />
-      Chargement du planning…
     </div>
   );
 }
