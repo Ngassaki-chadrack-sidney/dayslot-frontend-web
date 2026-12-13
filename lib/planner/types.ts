@@ -4,6 +4,7 @@ export type TaskRow = Database["public"]["Tables"]["tasks"]["Row"];
 export type TaskInsert = Database["public"]["Tables"]["tasks"]["Insert"];
 export type TaskUpdate = Database["public"]["Tables"]["tasks"]["Update"];
 export type ListRow = Database["public"]["Tables"]["lists"]["Row"];
+export type ListUpdate = Database["public"]["Tables"]["lists"]["Update"];
 export type LabelRow = Database["public"]["Tables"]["labels"]["Row"];
 export type SubtaskRow = Database["public"]["Tables"]["subtasks"]["Row"];
 export type UserSettingsRow =
@@ -53,6 +54,7 @@ export type TaskList = {
   tone: Tone;
   emoji?: string;
   isBrainDump?: boolean;
+  collapsed: boolean;
 };
 
 export type CalendarEvent = {

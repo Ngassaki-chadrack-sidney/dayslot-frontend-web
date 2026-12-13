@@ -17,9 +17,11 @@ import {
   moveTask,
   nextPosition,
   priorityToNumber,
+  reassignListTasks,
   setTaskCompleted,
   softDeleteList,
   softDeleteTask,
+  updateList as updateListRow,
   updateProfile as updateProfileRow,
   updateSettings as updateSettingsRow,
   updateTask as updateTaskRow,
@@ -247,6 +249,7 @@ export function usePlanner(userId: string, today: string) {
           ? {
               ...item,
               listId: undefined,
+              originListId: item.listId ?? item.originListId,
               scheduledDate: date,
               scheduledStart: undefined,
               durationMinutes: undefined,
@@ -285,6 +288,7 @@ export function usePlanner(userId: string, today: string) {
           ? {
               ...item,
               listId: undefined,
+              originListId: item.listId ?? item.originListId,
               scheduledDate: date,
               scheduledStart: start,
               durationMinutes,
@@ -404,14 +408,178 @@ export function usePlanner(userId: string, today: string) {
     }
   }
 
-  async function deleteList(id: string) {
+  async function renameList(id: string, name: string) {
+    const trimmed = name.trim();
+    if (!trimmed || trimmed.length > 80) return;
+
     const previous = snapshot();
     patchCache((value) => ({
       ...value,
-      lists: value.lists.filter((list) => list.id !== id),
+      lists: value.lists.map((list) =>
+        list.id === id ? { ...list, name: trimmed } : list,
+      ),
     }));
 
     try {
+      await updateListRow(supabase, id, { name: trimmed });
+    } catch (error) {
+      if (previous) {
+        queryClient.setQueryData(queryKey, previous);
+      }
+      toast.error("Impossible de renommer le dossier", {
+        description: errorMessage(error),
+      });
+    }
+  }
+
+  async function setListCollapsed(id: string, collapsed: boolean) {
+    const previous = snapshot();
+    patchCache((value) => ({
+      ...value,
+      lists: value.lists.map((list) =>
+        list.id === id ? { ...list, collapsed } : list,
+      ),
+    }));
+
+    try {
+      await updateListRow(supabase, id, { collapsed });
+    } catch (error) {
+      if (previous) {
+        queryClient.setQueryData(queryKey, previous);
+      }
+      toast.error("Impossible de mettre à jour le dossier", {
+        description: errorMessage(error),
+      });
+    }
+  }
+
+  async function setListEmoji(id: string, emoji: string | null) {
+    const previous = snapshot();
+    patchCache((value) => ({
+      ...value,
+      lists: value.lists.map((list) =>
+        list.id === id ? { ...list, emoji } : list,
+      ),
+    }));
+
+    try {
+      await updateListRow(supabase, id, { emoji });
+    } catch (error) {
+      if (previous) {
+        queryClient.setQueryData(queryKey, previous);
+      }
+      toast.error("Impossible de modifier l'emoji du dossier", {
+        description: errorMessage(error),
+      });
+    }
+  }
+
+  async function addListTask(listId: string, title: string) {
+    const current = snapshot();
+    if (!current) return;
+
+    const position = nextPosition(
+      current.tasks.filter(
+        (task) => task.listId === listId && !task.scheduledDate,
+      ),
+    );
+    const tempId = `temp-${crypto.randomUUID()}`;
+    const previous = current;
+    const temp: Task = {
+      id: tempId,
+      title,
+      listId,
+      completed: false,
+      position,
+      actualSeconds: 0,
+      version: 0,
+    };
+
+    patchCache((value) => ({ ...value, tasks: [...value.tasks, temp] }));
+
+    try {
+      const row = await createTaskRow(supabase, userId, {
+        title,
+        position,
+        listId,
+      });
+      patchCache((value) => ({
+        ...value,
+        tasks: value.tasks.map((task) =>
+          task.id === tempId ? mapTask(row, labelMap(value.labels)) : task,
+        ),
+      }));
+    } catch (error) {
+      queryClient.setQueryData(queryKey, previous);
+      toast.error("Impossible d'ajouter la tâche au dossier", {
+        description: errorMessage(error),
+      });
+    }
+  }
+
+  async function moveTaskToList(id: string, listId: string) {
+    const current = snapshot();
+    const task = current?.tasks.find((item) => item.id === id);
+    if (!current || !task || task.listId === listId) return;
+
+    const position = nextPosition(
+      current.tasks.filter(
+        (item) => item.listId === listId && !item.scheduledDate,
+      ),
+    );
+    const previous = current;
+
+    patchCache((value) => ({
+      ...value,
+      tasks: value.tasks.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              listId,
+              originListId: undefined,
+              scheduledDate: undefined,
+              scheduledStart: undefined,
+              durationMinutes: undefined,
+              position,
+            }
+          : item,
+      ),
+    }));
+
+    try {
+      await moveTask(supabase, task, { kind: "list", listId, position });
+    } catch (error) {
+      queryClient.setQueryData(queryKey, previous);
+      toast.error("Impossible de déplacer la tâche", {
+        description: errorMessage(error),
+      });
+    }
+  }
+
+  async function deleteList(id: string) {
+    const current = snapshot();
+    if (!current || !brainDumpId || id === brainDumpId) return;
+
+    const previous = current;
+    const targetListId = brainDumpId;
+
+    patchCache((value) => ({
+      ...value,
+      lists: value.lists.filter((list) => list.id !== id),
+      tasks: targetListId
+        ? value.tasks.map((task) => ({
+            ...task,
+            listId: task.listId === id ? targetListId : task.listId,
+            originListId:
+              task.originListId === id ? targetListId : task.originListId,
+          }))
+        : value.tasks,
+    }));
+
+    try {
+      if (targetListId) {
+        await reassignListTasks(supabase, id, targetListId);
+      }
       await softDeleteList(supabase, id);
       await queryClient.invalidateQueries({ queryKey });
     } catch (error) {
@@ -463,6 +631,11 @@ export function usePlanner(userId: string, today: string) {
     updateTask,
     saveTaskDetails,
     createList,
+    renameList,
+    setListCollapsed,
+    setListEmoji,
+    addListTask,
+    moveTaskToList,
     deleteList,
     saveAccountSettings,
   };

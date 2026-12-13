@@ -1,6 +1,6 @@
 "use client";
 
-import { Flag, Pencil, X } from "lucide-react";
+import { Flag, Folder, Pencil, X } from "lucide-react";
 import { useRef } from "react";
 
 import { cn } from "@/lib/utils";
@@ -13,17 +13,19 @@ import {
   toneStyles,
   type TimeFormat,
 } from "./planner-data";
-import type { Task } from "./planner-types";
+import type { Task, TaskList } from "./planner-types";
 import { TaskCheckbox } from "./task-checkbox";
 
 export function TaskCard({
   task,
+  folder,
   onToggle,
   onDelete,
   onOpen,
   timeFormat,
 }: {
   task: Task;
+  folder?: TaskList;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   onOpen?: (id: string) => void;
@@ -32,7 +34,12 @@ export function TaskCard({
   const draggingRef = useRef(false);
   const tone = task.label ? toneStyles[task.label.tone] : null;
   const priority = task.priority ? priorityStyles[task.priority] : null;
-  const hasMeta = Boolean(task.label) || Boolean(task.scheduledStart);
+  const visibleFolder = folder && !folder.isBrainDump ? folder : undefined;
+  const folderTone = visibleFolder ? toneStyles[visibleFolder.tone] : null;
+  const hasMeta =
+    Boolean(task.label) ||
+    Boolean(task.scheduledStart) ||
+    Boolean(visibleFolder);
 
   return (
     <article
@@ -93,6 +100,23 @@ export function TaskCard({
 
           {hasMeta && (
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+              {visibleFolder && folderTone && (
+                <span
+                  title={`Dossier : ${visibleFolder.name}`}
+                  className={cn(
+                    "inline-flex max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium",
+                    folderTone.soft,
+                    folderTone.text,
+                  )}
+                >
+                  <Folder className="size-2.5 shrink-0" />
+                  <span className="truncate">
+                    {visibleFolder.emoji
+                      ? `${visibleFolder.emoji} ${visibleFolder.name}`
+                      : visibleFolder.name}
+                  </span>
+                </span>
+              )}
               {task.label && tone && (
                 <span className="inline-flex items-center gap-1.5">
                   <span className={cn("size-1.5 rounded-full", tone.dot)} />

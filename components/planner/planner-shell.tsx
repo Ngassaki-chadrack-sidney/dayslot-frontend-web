@@ -73,6 +73,11 @@ export function PlannerShell({
     scheduleTask,
     saveTaskDetails,
     createList,
+    renameList,
+    setListCollapsed,
+    setListEmoji,
+    addListTask,
+    moveTaskToList,
     deleteList,
     saveAccountSettings,
   } = usePlanner(userId, today);
@@ -378,12 +383,18 @@ export function PlannerShell({
     onDelete: requestDeleteTask,
     onOpenTask: setOpenTaskId,
     onCreateList: createList,
+    onRenameList: renameList,
+    onSetListCollapsed: setListCollapsed,
+    onSetListEmoji: setListEmoji,
+    onAddListTask: addListTask,
+    onMoveTaskToList: moveTaskToList,
     onDeleteList: requestDeleteList,
   };
 
   const columnProps = {
     today,
     events,
+    lists,
     timeFormat,
     onSelect: setSelectedDate,
     onToggle: toggleTask,
@@ -398,6 +409,7 @@ export function PlannerShell({
     today,
     tasks: filteredTasks,
     events,
+    lists,
     timeFormat,
     onPrev: () => moveSelected(-1),
     onNext: () => moveSelected(1),
@@ -438,6 +450,7 @@ export function PlannerShell({
           {searchOpen && (
             <PlannerSearch
               tasks={tasks}
+              lists={lists}
               onSelect={handleSearchResult}
               onClose={() => setSearchOpen(false)}
             />
@@ -572,6 +585,7 @@ export function PlannerShell({
           key={openTask.id}
           task={openTask}
           labels={labels}
+          lists={lists}
           today={today}
           onClose={() => setOpenTaskId(null)}
           onSave={saveTaskDetails}
@@ -584,12 +598,12 @@ export function PlannerShell({
           title={
             pendingDelete.kind === "task"
               ? "Supprimer cette tâche ?"
-              : "Supprimer cette liste ?"
+              : "Supprimer ce dossier ?"
           }
           description={
             pendingDelete.kind === "task"
               ? `« ${pendingDelete.label} » sera définitivement supprimée de ton planning.`
-              : `La liste « ${pendingDelete.label} » sera supprimée. Cette action est irréversible.`
+              : `Le dossier « ${pendingDelete.label} » sera supprimé. Ses tâches seront déplacées vers le Brain dump.`
           }
           onConfirm={confirmDelete}
           onCancel={() => setPendingDelete(null)}

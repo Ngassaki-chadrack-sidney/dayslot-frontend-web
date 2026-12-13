@@ -1,6 +1,14 @@
 "use client";
 
-import { CalendarDays, Clock3, Flag, Tag, Trash2, X } from "lucide-react";
+import {
+  CalendarDays,
+  Clock3,
+  Flag,
+  Folder,
+  Tag,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -8,14 +16,26 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-import { formatLongDate, priorityStyles, toneStyles } from "./planner-data";
-import type { LabelRow, Priority, Task, TaskDetails } from "./planner-types";
+import {
+  folderForTask,
+  formatLongDate,
+  priorityStyles,
+  toneStyles,
+} from "./planner-data";
+import type {
+  LabelRow,
+  Priority,
+  Task,
+  TaskDetails,
+  TaskList,
+} from "./planner-types";
 
 const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
 
 export function TaskDetailDialog({
   task,
   labels,
+  lists,
   today,
   onClose,
   onSave,
@@ -23,6 +43,7 @@ export function TaskDetailDialog({
 }: {
   task: Task;
   labels: LabelRow[];
+  lists: TaskList[];
   today: string;
   onClose: () => void;
   onSave: (id: string, details: TaskDetails) => Promise<void>;
@@ -44,6 +65,10 @@ export function TaskDetailDialog({
   const [labelId, setLabelId] = useState(task.labelId ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const folder = folderForTask(task, lists);
+  const visibleFolder = folder && !folder.isBrainDump ? folder : undefined;
+  const folderTone = visibleFolder ? toneStyles[visibleFolder.tone] : null;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -122,6 +147,23 @@ export function TaskDetailDialog({
                 ? formatLongDate(task.scheduledDate)
                 : "Sans date"}
             </p>
+            {visibleFolder && folderTone ? (
+              <span
+                title={`Dossier : ${visibleFolder.name}`}
+                className={cn(
+                  "mt-1 inline-flex max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium",
+                  folderTone.soft,
+                  folderTone.text,
+                )}
+              >
+                <Folder className="size-2.5 shrink-0" />
+                <span className="truncate">
+                  {visibleFolder.emoji
+                    ? `${visibleFolder.emoji} ${visibleFolder.name}`
+                    : visibleFolder.name}
+                </span>
+              </span>
+            ) : null}
           </div>
           <button
             type="button"

@@ -8,18 +8,20 @@ import { cn } from "@/lib/utils";
 import {
   DAILY_CAPACITY_MINUTES,
   dayNumber,
+  folderForTask,
   formatDuration,
   monthShort,
   weekdayShort,
   type TimeFormat,
 } from "./planner-data";
-import type { CalendarEvent, Task } from "./planner-types";
+import type { CalendarEvent, Task, TaskList } from "./planner-types";
 import { TaskCard } from "./task-card";
 
 export function DayColumn({
   date,
   today,
   tasks,
+  lists = [],
   events = [],
   selected,
   onSelect,
@@ -34,6 +36,7 @@ export function DayColumn({
   date: string;
   today: string;
   tasks: Task[];
+  lists?: TaskList[];
   events?: CalendarEvent[];
   timeFormat: TimeFormat;
   selected: boolean;
@@ -217,6 +220,7 @@ export function DayColumn({
               <TaskCard
                 key={task.id}
                 task={task}
+                folder={folderForTask(task, lists)}
                 onToggle={onToggle}
                 onDelete={onDelete}
                 onOpen={onOpenTask}
@@ -237,6 +241,7 @@ export function DayColumn({
               <TaskCard
                 key={task.id}
                 task={task}
+                folder={folderForTask(task, lists)}
                 onToggle={onToggle}
                 onDelete={onDelete}
                 onOpen={onOpenTask}

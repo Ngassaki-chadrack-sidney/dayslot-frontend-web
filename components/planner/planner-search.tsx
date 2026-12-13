@@ -3,16 +3,18 @@
 import { Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { formatLongDate } from "./planner-data";
-import type { Task } from "./planner-types";
+import { folderForTask, formatLongDate } from "./planner-data";
+import type { Task, TaskList } from "./planner-types";
 
 /** Monté seulement quand la recherche est ouverte : la saisie repart de zéro. */
 export function PlannerSearch({
   tasks,
+  lists,
   onSelect,
   onClose,
 }: {
   tasks: Task[];
+  lists: TaskList[];
   onSelect: (id: string) => void;
   onClose: () => void;
 }) {
@@ -65,23 +67,27 @@ export function PlannerSearch({
                 Aucun résultat.
               </p>
             ) : (
-              results.map((task) => (
-                <button
-                  key={task.id}
-                  type="button"
-                  onClick={() => onSelect(task.id)}
-                  className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:bg-accent"
-                >
-                  <span className="min-w-0 flex-1 truncate text-[13px]">
-                    {task.title}
-                  </span>
-                  <span className="shrink-0 text-[11px] text-muted-foreground">
-                    {task.scheduledDate
-                      ? formatLongDate(task.scheduledDate)
-                      : "Brain dump"}
-                  </span>
-                </button>
-              ))
+              results.map((task) => {
+                const folder = folderForTask(task, lists);
+                const meta = task.scheduledDate
+                  ? formatLongDate(task.scheduledDate)
+                  : "Non planifiée";
+                return (
+                  <button
+                    key={task.id}
+                    type="button"
+                    onClick={() => onSelect(task.id)}
+                    className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:bg-accent"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-[13px]">
+                      {task.title}
+                    </span>
+                    <span className="shrink-0 truncate text-[11px] text-muted-foreground">
+                      {folder ? `${folder.name} · ${meta}` : meta}
+                    </span>
+                  </button>
+                );
+              })
             )}
           </div>
         )}

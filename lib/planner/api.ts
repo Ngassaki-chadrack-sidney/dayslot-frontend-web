@@ -17,6 +17,7 @@ import type {
   Label,
   LabelRow,
   ListRow,
+  ListUpdate,
   PlannerData,
   Priority,
   ProfileRow,
@@ -96,6 +97,7 @@ export function mapLists(rows: ListRow[]): TaskList[] {
       emoji: row.emoji ?? undefined,
       tone,
       isBrainDump: row.is_brain_dump,
+      collapsed: row.collapsed,
     };
   });
 }
@@ -409,6 +411,7 @@ export async function setTaskCompleted(
 
 export type MoveTarget =
   | { kind: "day"; date: string; position: string }
+  | { kind: "list"; listId: string; position: string }
   | {
       kind: "timebox";
       date: string;
@@ -433,13 +436,22 @@ export async function moveTask(
           scheduled_duration_minutes: null,
           position: target.position,
         }
-      : {
-          list_id: null,
-          origin_list_id: originListId,
-          scheduled_date: target.date,
-          scheduled_start: target.start,
-          scheduled_duration_minutes: target.durationMinutes,
-        };
+      : target.kind === "list"
+        ? {
+            list_id: target.listId,
+            origin_list_id: null,
+            scheduled_date: null,
+            scheduled_start: null,
+            scheduled_duration_minutes: null,
+            position: target.position,
+          }
+        : {
+            list_id: null,
+            origin_list_id: originListId,
+            scheduled_date: target.date,
+            scheduled_start: target.start,
+            scheduled_duration_minutes: target.durationMinutes,
+          };
 
   const { error } = await client.from("tasks").update(patch).eq("id", task.id);
 
@@ -512,6 +524,25 @@ export async function createList(
   return data;
 }
 
+export async function updateList(
+  client: Client,
+  id: string,
+  patch: ListUpdate,
+): Promise<ListRow> {
+  const { data, error } = await client
+    .from("lists")
+    .update(patch)
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return data;
+}
+
 export async function softDeleteList(client: Client, id: string) {
   const { error } = await client
     .from("lists")
@@ -521,6 +552,31 @@ export async function softDeleteList(client: Client, id: string) {
   if (error) {
     throw error;
   }
+}
+
+/**
+ * Réassigne les tâches d'une liste avant sa suppression douce : les tâches
+ * encore dans la liste rejoignent `targetListId`, et celles qui en viennent
+ * (planifiées, `list_id` à null) gardent ce dossier comme origine.
+ */
+export async function reassignListTasks(
+  client: Client,
+  listId: string,
+  targetListId: string,
+) {
+  const [inList, fromList] = await Promise.all([
+    client
+      .from("tasks")
+      .update({ list_id: targetListId })
+      .eq("list_id", listId),
+    client
+      .from("tasks")
+      .update({ origin_list_id: targetListId })
+      .eq("origin_list_id", listId),
+  ]);
+
+  if (inList.error) throw inList.error;
+  if (fromList.error) throw fromList.error;
 }
 
 export type CalendarSources = {

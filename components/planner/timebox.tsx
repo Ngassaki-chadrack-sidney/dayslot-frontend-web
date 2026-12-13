@@ -10,6 +10,7 @@ import {
   PIXELS_PER_HOUR,
   TIMEBOX_START,
   dayNumber,
+  folderForTask,
   formatClockRange,
   formatDuration,
   formatHourLabel,
@@ -20,7 +21,12 @@ import {
   weekdayShort,
   type TimeFormat,
 } from "./planner-data";
-import type { CalendarEvent, PlannerBlock, Task } from "./planner-types";
+import type {
+  CalendarEvent,
+  PlannerBlock,
+  Task,
+  TaskList,
+} from "./planner-types";
 import { MIN_BLOCK_MINUTES, layoutColumns } from "./timeline";
 
 const DAY_MINUTES = 24 * 60;
@@ -38,6 +44,7 @@ export function Timebox({
   today,
   tasks,
   events,
+  lists = [],
   timeFormat,
   onPrev,
   onNext,
@@ -51,6 +58,7 @@ export function Timebox({
   today: string;
   tasks: Task[];
   events: CalendarEvent[];
+  lists?: TaskList[];
   timeFormat: TimeFormat;
   onPrev: () => void;
   onNext: () => void;
@@ -73,6 +81,7 @@ export function Timebox({
   }, []);
 
   const dayTasks = tasks.filter((task) => task.scheduledDate === date);
+  const taskMap = new Map(dayTasks.map((task) => [task.id, task]));
   const scheduledTasks = dayTasks.filter(
     (task) => task.scheduledStart && !task.completed,
   );
@@ -251,12 +260,19 @@ export function Timebox({
           ) : (
             unscheduled.map((task) => {
               const tone = toneStyles[task.label?.tone ?? "gray"];
+              const folder = folderForTask(task, lists);
+              const visibleFolder =
+                folder && !folder.isBrainDump ? folder : undefined;
               return (
                 <button
                   key={task.id}
                   type="button"
                   onClick={() => onAutoSchedule(task.id, date)}
-                  title="Placer au prochain créneau libre"
+                  title={
+                    visibleFolder
+                      ? `Dossier ${visibleFolder.name} · placer au prochain créneau libre`
+                      : "Placer au prochain créneau libre"
+                  }
                   className={cn(
                     "flex max-w-full items-center gap-1 rounded-md px-1.5 py-1 text-[10px] font-medium transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     tone.soft,
@@ -267,6 +283,11 @@ export function Timebox({
                     className={cn("size-1.5 shrink-0 rounded-full", tone.dot)}
                   />
                   <span className="truncate">{task.title}</span>
+                  {visibleFolder ? (
+                    <span className="shrink-0 truncate opacity-70">
+                      · {visibleFolder.name}
+                    </span>
+                  ) : null}
                   {task.estimatedMinutes ? (
                     <span className="shrink-0 opacity-70">
                       {formatDuration(task.estimatedMinutes)}
@@ -325,10 +346,7 @@ export function Timebox({
               )}
             >
               {layoutColumns(blocks).map(({ item: block, column, columns }) => {
-                const end = Math.min(
-                  block.start + block.duration,
-                  DAY_MINUTES,
-                );
+                const end = Math.min(block.start + block.duration, DAY_MINUTES);
                 const height = Math.max(
                   toPixels(MIN_BLOCK_MINUTES),
                   toPixels(end - block.start),
@@ -373,6 +391,14 @@ export function Timebox({
                 }
 
                 const tone = toneStyles[block.tone];
+                const blockTask = taskMap.get(block.id);
+                const blockFolder = blockTask
+                  ? folderForTask(blockTask, lists)
+                  : undefined;
+                const visibleFolder =
+                  blockFolder && !blockFolder.isBrainDump
+                    ? blockFolder
+                    : undefined;
 
                 return (
                   <button
@@ -396,7 +422,11 @@ export function Timebox({
                         blockDragRef.current = false;
                       }, 0);
                     }}
-                    title={`${block.title} · ${range}`}
+                    title={
+                      visibleFolder
+                        ? `${block.title} · ${range} · ${visibleFolder.name}`
+                        : `${block.title} · ${range}`
+                    }
                     className={cn(
                       "absolute flex cursor-grab flex-col justify-start overflow-hidden rounded-lg border px-2 py-1 text-left shadow-sm transition-shadow active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       tone.block,
@@ -421,6 +451,7 @@ export function Timebox({
                         )}
                       >
                         {range}
+                        {visibleFolder ? ` · ${visibleFolder.name}` : ""}
                       </p>
                     )}
                   </button>

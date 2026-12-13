@@ -1,4 +1,4 @@
-import type { Priority, Tone } from "./planner-types";
+import type { Priority, Task, TaskList, Tone } from "./planner-types";
 
 export const DAY_COUNT = 7;
 /** Plage de travail : placement automatique et position de départ de la Timebox. */
@@ -113,6 +113,15 @@ const weekdaysShort = new Intl.DateTimeFormat("fr-FR", {
 const weekdaysLong = new Intl.DateTimeFormat("fr-FR", { weekday: "long" });
 const monthsShort = new Intl.DateTimeFormat("fr-FR", { month: "short" });
 const monthsLong = new Intl.DateTimeFormat("fr-FR", { month: "long" });
+
+/** Dossier d'une tâche : liste courante ou, une fois planifiée, liste d'origine. */
+export function folderForTask(
+  task: Task,
+  lists: TaskList[],
+): TaskList | undefined {
+  const id = task.listId ?? task.originListId;
+  return id ? lists.find((list) => list.id === id) : undefined;
+}
 
 export function parseDateKey(key: string) {
   const [year, month, day] = key.split("-").map(Number);

@@ -460,6 +460,7 @@ export type Database = {
       };
       lists: {
         Row: {
+          collapsed: boolean;
           created_at: string;
           deleted_at: string | null;
           emoji: string | null;
@@ -473,6 +474,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          collapsed?: boolean;
           created_at?: string;
           deleted_at?: string | null;
           emoji?: string | null;
@@ -485,6 +487,7 @@ export type Database = {
           version?: number;
         };
         Update: {
+          collapsed?: boolean;
           created_at?: string;
           deleted_at?: string | null;
           emoji?: string | null;
